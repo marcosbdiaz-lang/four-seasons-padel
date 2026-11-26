@@ -3424,6 +3424,29 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
 .calendarNameV210{display:block;color:#f4f8fc;font-size:.9rem;line-height:1.4;overflow-wrap:anywhere}
 @media(max-width:640px){#calendarListV210{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}#calendarBodyV210{padding:9px}#seasonCalendarV210 summary{padding:12px 10px}}
 </style>
+<style id="fsPairHelpStyle">
+#fsPairHelp{margin:0;flex:0 1 auto;min-width:0}
+#fsPairHelp summary{display:flex;align-items:center;justify-content:center;gap:6px;list-style:none;line-height:normal;text-align:center}
+#fsPairHelp summary::-webkit-details-marker{display:none}
+#fsPairHelp summary:focus-visible{outline:2px solid #ffe28a;outline-offset:3px}
+#fsPairHelp .fsPairChevron{display:inline-block;transition:transform .15s}
+#fsPairHelp[open] .fsPairChevron{transform:rotate(180deg)}
+#fsPairHelp[open]{flex:1 1 100%;order:2}
+#fsPairHelp[open] summary{width:max-content;max-width:100%;margin-left:auto}
+#fsPairHelp .fsPairPanel{margin-top:8px;border:1px solid rgba(240,198,83,.4);border-radius:10px;background:#101519;padding:14px;color:#e6e2d8;font-size:13px;line-height:1.5;text-align:left}
+#fsPairHelp .fsPairPanel p{margin:0 0 10px}
+#fsPairHelp .fsPairDiagram{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:10px 0 14px}
+#fsPairHelp .fsPairTile{border:1px solid rgba(240,198,83,.3);border-radius:8px;background:rgba(240,198,83,.045);padding:7px 3px;text-align:center;color:#ffe28a;font-size:19px;font-weight:900;white-space:nowrap}
+#fsPairHelp .fsPairTile small{display:block;font-size:9px;color:#bdb59e;font-weight:800;letter-spacing:.04em}
+#fsPairHelp .fsPairTile b{color:#a59b81;font-size:13px}
+#fsPairHelp .fsPairAdjust{border-top:1px solid rgba(240,198,83,.22);padding-top:10px}
+#fsPairHelp .fsPairExample{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;font-weight:900;color:#ffe28a}
+#fsPairHelp .fsPairBefore,#fsPairHelp .fsPairAfter{border:1px solid currentColor;border-radius:8px;padding:6px 10px;font-size:13px;text-align:center}
+#fsPairHelp .fsPairBefore{color:#ff9999}#fsPairHelp .fsPairAfter{color:#8be6a8}
+#fsPairHelp .fsPairExample small{display:block;font-size:10px;font-weight:600}
+#cuadroView:has(.fdtMainGridV138g) #fsPairHelp{display:none!important}
+@media(max-width:560px){#fsPairHelp{flex:1 1 100%}#fsPairHelp[open]{order:0}#fsPairHelp[open] summary{width:100%}#fsPairHelp .fsPairDiagram{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 
@@ -3599,7 +3622,18 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
         <span id="cuadroFecha">📅 —</span>
         <span id="fs188CuadroPrecio">💶 12,50 € · incluye pistas, premios, bolas y montadito al acabar</span>
       </div>
-      <div class="exportBar"><button type="button" class="exportBtn" id="exportCuadroJpg">📷 EXPORTAR CUADRO JPG</button></div>
+      <div class="exportBar">
+        <details id="fsPairHelp">
+          <summary class="exportBtn">❔ ¿Cómo se forman las parejas de cuadro? <span class="fsPairChevron" aria-hidden="true">⌄</span></summary>
+          <div class="fsPairPanel">
+            <p>Como norma general, las parejas se forman combinando los 12 jugadores con plaza en cuadro según su CLASIFICACIÓN , buscando el equilibrio competitivo.</p>
+            <div class="fsPairDiagram"><div class="fsPairTile"><small>PAREJA 1</small>1º <b>+</b> 12º</div><div class="fsPairTile"><small>PAREJA 2</small>2º <b>+</b> 11º</div><div class="fsPairTile"><small>PAREJA 3</small>3º <b>+</b> 10º</div><div class="fsPairTile"><small>PAREJA 4</small>4º <b>+</b> 9º</div><div class="fsPairTile"><small>PAREJA 5</small>5º <b>+</b> 8º</div><div class="fsPairTile"><small>PAREJA 6</small>6º <b>+</b> 7º</div></div>
+            <div class="fsPairAdjust"><p><strong style="color:#ffe28a">🔒 Ajustes para evitar repeticiones y bloqueos</strong></p><p>Si una pareja ya ha jugado junta durante el trimestre, o directamente se encuentra bloqueada (🔒), el Presidente realiza los mínimos ajustes posibles para evitar repeticiones y optimizar los enfrentamientos, respetando el equilibrio del cuadro.</p>
+            <div class="fsPairExample"><span class="fsPairBefore"><small>Repetida o bloqueada</small>3º + 10º</span><span aria-hidden="true">→</span><span class="fsPairAfter"><small>Ajuste puntual</small>3º + 9º</span></div></div>
+          </div>
+        </details>
+        <button type="button" class="exportBtn" id="exportCuadroJpg">📷 EXPORTAR CUADRO JPG</button>
+      </div>
       <div class="grid" id="grid"></div>
     </section>
 
