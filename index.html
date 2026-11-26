@@ -10318,17 +10318,6 @@ async function exportVisibleSectionV79(sectionId,filename){
   });
 
   const exportSource=source.cloneNode(true);
-  // V147 · Solo en el clon de exportación: satélites sin parejas fuera del JPG.
-  if(sectionId==="satelitesView"){
-    const snapshot=typeof getExportDataSnapshotV78==="function"?getExportDataSnapshotV78():currentData;
-    const ocupados=new Set((snapshot?.satelites||[])
-      .filter(s=>(s.partidos||[]).some(p=>String(p.parejaA||"").trim()||String(p.parejaB||"").trim()))
-      .map(s=>Number(s.satelite)));
-    exportSource.querySelectorAll("[data-sat-card]").forEach(card=>{
-      if(!ocupados.has(Number(card.dataset.satCard)))card.remove();
-    });
-    if(!ocupados.size)throw new Error("No hay satélites con jugadores para exportar");
-  }
   exportSource.dataset.fspExportV124="1";
   exportSource.hidden=false;
   exportSource.removeAttribute("hidden");
@@ -10402,6 +10391,7 @@ async function exportVisibleSectionV79(sectionId,filename){
       if(card.querySelector(".emptySat"))card.remove();
     });
     const remaining=exportSource.querySelectorAll(".satCard").length;
+    if(!remaining)throw new Error("No hay satélites con jugadores en la jornada consultada para exportar");
     const grid=exportSource.querySelector("#satGrid");
     if(grid&&remaining){
       grid.style.gridTemplateColumns=`repeat(${Math.min(5,remaining)},minmax(0,1fr))`;
@@ -10498,7 +10488,7 @@ async function exportVisibleSectionV79(sectionId,filename){
 }
 
 function getExportDataSnapshotV78(){
-  const base=activeData||currentData;
+  const base=currentData; // V7: exportar exclusivamente la jornada mostrada.
   if(!base)return null;
 
   // Copia aislada: exportar nunca modifica el estado real de la jornada.
@@ -10554,7 +10544,7 @@ function getExportDataSnapshotV78(){
 async function FS170_exportarCruces(sectionId,label,button,filenamePrefix){
   const data=getExportDataSnapshotV78();
   if(!data || (sectionId==="cuadroView"?!Array.isArray(data.cuadro):!Array.isArray(data.satelites))){
-    setStatus("❌ No está disponible la jornada activa",true);
+    setStatus("❌ No está disponible la jornada consultada",true);
     return;
   }
   const old=button.textContent;
