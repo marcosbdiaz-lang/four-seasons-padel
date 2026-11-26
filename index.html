@@ -3413,7 +3413,7 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
 #calendarBodyV210{border-top:1px solid #27374b;padding:12px 14px 14px}
 #calendarStatusV210{margin:0;color:#c7d5e5;font-size:.8rem}
 #calendarStatusV210:empty{display:none}
-#calendarListV210{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;list-style:none;padding:0;margin:0}
+#calendarListV210{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(var(--calendar-rows,1),auto);grid-auto-flow:column;gap:7px;list-style:none;padding:0;margin:0}
 #calendarListV210:not(:empty){margin-top:8px}
 #calendarListV210 li{display:grid;grid-template-columns:5rem minmax(0,1fr);gap:10px;align-items:start;background:#182638;border:1px solid #2b3c53;border-radius:9px;padding:9px 10px;min-width:0}
 #calendarListV210 li[aria-current="true"]{border-color:var(--calendar-accent)}
@@ -3422,7 +3422,7 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
 #calendarListV210 time{color:var(--calendar-accent);font-weight:800;font-size:.9rem;font-variant-numeric:tabular-nums}
 .calendarDayV210,.calendarMetaV210{display:block;color:#c7d5e5;font-size:.76rem;line-height:1.4;overflow-wrap:anywhere}
 .calendarNameV210{display:block;color:#f4f8fc;font-size:.9rem;line-height:1.4;overflow-wrap:anywhere}
-@media(max-width:640px){#calendarListV210{grid-template-columns:1fr}#calendarBodyV210{padding:9px}#seasonCalendarV210 summary{padding:12px 10px}}
+@media(max-width:640px){#calendarListV210{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}#calendarBodyV210{padding:9px}#seasonCalendarV210 summary{padding:12px 10px}}
 </style>
 </head>
 <body>
@@ -3531,14 +3531,6 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
       </div>
     </div>
 
-    <details id="seasonCalendarV210">
-      <summary><span>Calendario del trimestre</span><span id="calendarPeriodV210"></span></summary>
-      <div id="calendarBodyV210">
-        <p id="calendarStatusV210" role="status"></p>
-        <ol id="calendarListV210" aria-label="Fechas del trimestre"></ol>
-      </div>
-    </details>
-
     <div class="controlPanel historyPanel" id="historyPanel" hidden>
       <div>
         <label for="yearSel">AÑO</label>
@@ -3554,6 +3546,14 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
       </div>
       <button class="primary" id="loadBtn" type="button">VER JORNADA</button>
     </div>
+
+    <details id="seasonCalendarV210">
+      <summary><span>Calendario del trimestre</span><span id="calendarPeriodV210"></span></summary>
+      <div id="calendarBodyV210">
+        <p id="calendarStatusV210" role="status"></p>
+        <ol id="calendarListV210" aria-label="Fechas del trimestre"></ol>
+      </div>
+    </details>
 
     <div class="notice">La jornada abierta se carga directamente al entrar. Las jornadas cerradas quedan disponibles solo para consulta.</div>
 <div class="toolbar">
@@ -4245,7 +4245,7 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
 <div id="fs184-version-dialog" class="fs184-backdrop" hidden>
   <div class="fs184-modal" role="dialog" aria-modal="true" aria-labelledby="fs184-version-heading" tabindex="-1">
     <button type="button" id="fs184-version-close" class="fs184-close" aria-label="Cerrar novedades">×</button>
-    <h3 id="fs184-version-heading">V210 · Novedades · 26/11/2026</h3><p>Calendario del trimestre junto a la jornada actual.</p><p>V209 · Cabecera por jornada activa, acumulado del Año VI y clasificación histórica con fotos.</p>
+    <h3 id="fs184-version-heading">V210.2 · Novedades · 26/11/2026</h3><p>Calendario del trimestre junto a la jornada actual.</p><p>V209 · Cabecera por jornada activa, acumulado del Año VI y clasificación histórica con fotos.</p>
     <p><strong>V200:</strong> exportación centrada de semifinales, final, play-in y puntos extra, idéntica desde PC y móvil; fotografías y nombres en vertical también en play-in.</p>
     <p>Resúmenes de jornada en Cuadro y Satélites, incluyendo partidos extra y comparativas de parejas; sombreado dorado de las parejas, candados de bloqueo y nombres completos en TOP 30 Parejas. Enlaces a otras páginas HTML abiertos en nueva pestaña (Másters, Monedero, Palmarés, Sugerencias). Cabecera JORNADA CONSULTADA en históricos. Enlace Másters Final /mastersav/. Pie compacto con información al pasar el cursor o tocar la versión. Resúmenes simplificados a tablas. V192 · Fondos oficiales integrados por estación: verano, otoño, invierno y primavera. La cabecera y el título principales quedan fijos según la jornada abierta; en el banner de consulta se muestra la estación de la jornada histórica. Otoño recupera imagen propia y letras con más brillo y contraste. V198 · 09/11/2026: escudo de la liga restaurado como respaldo de las fotos y favicon ligero; buscador de jugadores revalida la lista oficial en cada carga para incorporar altas nuevas aunque exista caché.</p>
   </div>
@@ -13870,8 +13870,9 @@ const calendarV210 = (() => {
     const current = cache.get(active.key);
     const backup = backups[active.key];
     const entries = current?.entries || backup || [];
+    list.style.setProperty("--calendar-rows", String(Math.max(1, Math.ceil(entries.length / 2))));
     status.textContent = current ? (attempts.get(active.key)?.failed ? "Última lectura de Google Sheets" : "Actualizado desde Google Sheets")
-      : backup ? "Copia del calendario del 26/11/2026"
+      : backup ? ""
       : attempts.get(active.key)?.failed ? "Calendario no disponible para este trimestre." : "Cargando calendario…";
     list.replaceChildren(...entries.map(row => {
       const item = document.createElement("li");
