@@ -3399,6 +3399,31 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
 .leagueRowV209 small{display:block;color:#d7b97c;font-size:11px}
 @media(max-width:550px){.leagueRowV209{gap:7px;padding:7px;grid-template-columns:2.6em 32px minmax(0,1fr) auto}.leagueRowV209 img{width:30px;height:30px}}
 </style>
+<style>
+#seasonCalendarV210{margin:12px 0 14px;border:1px solid #35465b;border-radius:15px;background:#101a29;color:#eef5fc;overflow:hidden;--calendar-accent:#94d5ff}
+#seasonCalendarV210[data-season="OTONO"]{--calendar-accent:#ffc18a}
+#seasonCalendarV210[data-season="PRIMAVERA"]{--calendar-accent:#a9e6ad}
+#seasonCalendarV210[data-season="VERANO"]{--calendar-accent:#ffdb8a}
+#seasonCalendarV210 summary{display:flex;align-items:center;gap:10px;padding:13px 15px;cursor:pointer;list-style:none;font-weight:800;letter-spacing:.02em}
+#seasonCalendarV210 summary::-webkit-details-marker{display:none}
+#seasonCalendarV210 summary:focus-visible{outline:2px solid var(--calendar-accent);outline-offset:-3px}
+#seasonCalendarV210 summary::before{content:"▸";color:var(--calendar-accent);font-size:1.1rem}
+#seasonCalendarV210[open] summary::before{transform:rotate(90deg)}
+#calendarPeriodV210{margin-left:auto;color:var(--calendar-accent);font-size:.85rem;text-align:right}
+#calendarBodyV210{border-top:1px solid #27374b;padding:12px 14px 14px}
+#calendarStatusV210{margin:0;color:#c7d5e5;font-size:.8rem}
+#calendarStatusV210:empty{display:none}
+#calendarListV210{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;list-style:none;padding:0;margin:0}
+#calendarListV210:not(:empty){margin-top:8px}
+#calendarListV210 li{display:grid;grid-template-columns:5rem minmax(0,1fr);gap:10px;align-items:start;background:#182638;border:1px solid #2b3c53;border-radius:9px;padding:9px 10px;min-width:0}
+#calendarListV210 li[aria-current="true"]{border-color:var(--calendar-accent)}
+#calendarListV210 li[data-kind="event"]{background:#263044}
+#calendarListV210 li[data-kind="final"]{background:#183349}
+#calendarListV210 time{color:var(--calendar-accent);font-weight:800;font-size:.9rem;font-variant-numeric:tabular-nums}
+.calendarDayV210,.calendarMetaV210{display:block;color:#c7d5e5;font-size:.76rem;line-height:1.4;overflow-wrap:anywhere}
+.calendarNameV210{display:block;color:#f4f8fc;font-size:.9rem;line-height:1.4;overflow-wrap:anywhere}
+@media(max-width:640px){#calendarListV210{grid-template-columns:1fr}#calendarBodyV210{padding:9px}#seasonCalendarV210 summary{padding:12px 10px}}
+</style>
 </head>
 <body>
 
@@ -3505,6 +3530,14 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
         <button type="button" id="historyBtn">CONSULTAR OTRA JORNADA</button>
       </div>
     </div>
+
+    <details id="seasonCalendarV210">
+      <summary><span>Calendario del trimestre</span><span id="calendarPeriodV210"></span></summary>
+      <div id="calendarBodyV210">
+        <p id="calendarStatusV210" role="status"></p>
+        <ol id="calendarListV210" aria-label="Fechas del trimestre"></ol>
+      </div>
+    </details>
 
     <div class="controlPanel historyPanel" id="historyPanel" hidden>
       <div>
@@ -4212,11 +4245,12 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
 <div id="fs184-version-dialog" class="fs184-backdrop" hidden>
   <div class="fs184-modal" role="dialog" aria-modal="true" aria-labelledby="fs184-version-heading" tabindex="-1">
     <button type="button" id="fs184-version-close" class="fs184-close" aria-label="Cerrar novedades">×</button>
-    <h3 id="fs184-version-heading">V209 · Novedades · 20/11/2026</h3><p>Cabecera por jornada activa, acumulado del Año VI y clasificación histórica con fotos.</p>
+    <h3 id="fs184-version-heading">V210 · Novedades · 26/11/2026</h3><p>Calendario del trimestre junto a la jornada actual.</p><p>V209 · Cabecera por jornada activa, acumulado del Año VI y clasificación histórica con fotos.</p>
     <p><strong>V200:</strong> exportación centrada de semifinales, final, play-in y puntos extra, idéntica desde PC y móvil; fotografías y nombres en vertical también en play-in.</p>
     <p>Resúmenes de jornada en Cuadro y Satélites, incluyendo partidos extra y comparativas de parejas; sombreado dorado de las parejas, candados de bloqueo y nombres completos en TOP 30 Parejas. Enlaces a otras páginas HTML abiertos en nueva pestaña (Másters, Monedero, Palmarés, Sugerencias). Cabecera JORNADA CONSULTADA en históricos. Enlace Másters Final /mastersav/. Pie compacto con información al pasar el cursor o tocar la versión. Resúmenes simplificados a tablas. V192 · Fondos oficiales integrados por estación: verano, otoño, invierno y primavera. La cabecera y el título principales quedan fijos según la jornada abierta; en el banner de consulta se muestra la estación de la jornada histórica. Otoño recupera imagen propia y letras con más brillo y contraste. V198 · 09/11/2026: escudo de la liga restaurado como respaldo de las fotos y favicon ligero; buscador de jugadores revalida la lista oficial en cada carga para incorporar altas nuevas aunque exista caché.</p>
   </div>
 </div>
+<script type="application/json" id="calendarSeedV210">{"VI:OTONO":[{"iso":"2026-09-09","notes":"","day":"miércoles","round":"1","venue":"Hit Pádel Coslada","high":"Ramón-Hergueta","low":"Adri L-Golden","movements":"-","attendance":"24","kind":"round"},{"iso":"2026-09-16","notes":"","day":"miércoles","round":"2","venue":"Hit Pádel Coslada","high":"Manu-Jimmy","low":"SIN BLOQUEO","movements":"-","attendance":"24","kind":"round"},{"iso":"2026-09-23","notes":"","day":"miércoles","round":"3","venue":"Hit Pádel Coslada","high":"Jimmy-Alvarito","low":"SIN BLOQUEO","movements":"se deciden ascensos y descensos","attendance":"28","kind":"round"},{"iso":"2026-09-30","notes":"","day":"miércoles","round":"4","venue":"Hit Pádel Coslada","high":"SIN BLOQUEO","low":"Jimmy-Miguel","movements":"Hergueta^ASC -DESCvGolden","attendance":"28","kind":"round"},{"iso":"2026-10-07","notes":"","day":"miércoles","round":"5","venue":"Hit Pádel Coslada","high":"SIN BLOQUEO","low":"Jimmy-Lima","movements":"-","attendance":"28","kind":"round"},{"iso":"2026-10-14","notes":"","day":"miércoles","round":"6","venue":"Hit Pádel Coslada","high":"Manu-Torbe","low":"SIN BLOQUEO","movements":"se deciden ascensos y descensos","attendance":"24","kind":"round"},{"iso":"2026-10-21","notes":"","day":"miércoles","round":"7","venue":"Hit Pádel Coslada","high":"Manu-Pablo","low":"SIN BLOQUEO","movements":"^ASC-DESCv","attendance":"24","kind":"round"},{"iso":"2026-10-28","notes":"","day":"miércoles","round":"8","venue":"Hit Pádel Coslada","high":"Manu-Tito","low":"SIN BLOQUEO","movements":"-","attendance":"32","kind":"round"},{"iso":"2026-11-04","notes":"","day":"miércoles","round":"9","venue":"Hit Pádel Coslada","high":"SIN BLOQUEO","low":"Paco-López","movements":"-","attendance":"28","kind":"round"},{"iso":"2026-11-11","notes":"","day":"miércoles","round":"10","venue":"Hit Pádel Coslada","high":"Ramón-Espada","low":"Richard-Rober","movements":"-","attendance":"28","kind":"round"},{"iso":"2026-11-18","notes":"Entrega premios","day":"miércoles","round":"PLAYOFFS, SEMIFINAL Y FINAL","venue":"Hit Pádel Coslada","high":"CAMPEONES OTOÑO Manu-Adri","low":"SUBCAMPEONES Marcos-Pablo","movements":"PLAYOFFS ASCENSO-DESCENSO ASCIENDEN=","attendance":"Reset bloqueos","kind":"final"}],"VI:INVIERNO":[{"iso":"2026-11-25","notes":"","day":"miércoles","round":"1","venue":"Hit Pádel Coslada","high":"SIN BLOQUEO","low":"Adri-López","movements":"","attendance":"28","kind":"round"},{"iso":"2026-12-02","notes":"","day":"miércoles","round":"2","venue":"Hit Pádel Coslada","high":"","low":"","movements":"","attendance":"","kind":"round"},{"iso":"2026-12-09","notes":"","day":"miércoles","round":"3","venue":"Hit Pádel Coslada","high":"","low":"","movements":"se deciden ascensos y descensos","attendance":"","kind":"round"},{"iso":"2026-12-12","notes":"TORNEO NAVIDAD","day":"SÁBADO","round":"16,45h Torneo navidad🎅 + cena barbacoa","venue":"Hit Pádel Coslada","high":"CAMPEONES TORNEO NAVIDAD","low":"SUBCAMPEONES","movements":"","attendance":"","kind":"event"},{"iso":"2026-12-16","notes":"","day":"miércoles","round":"4","venue":"Hit Pádel Coslada","high":"","low":"","movements":"^ASC-DESCv","attendance":"","kind":"round"},{"iso":"2026-12-23","notes":"","day":"miércoles","round":"5","venue":"Hit Pádel Coslada","high":"","low":"","movements":"","attendance":"","kind":"round"},{"iso":"2026-12-30","notes":"","day":"miércoles","round":"6","venue":"Hit Pádel Coslada","high":"","low":"","movements":"se deciden ascensos y descensos","attendance":"","kind":"round"},{"iso":"2027-01-06","notes":"REYES MAGOS","day":"miércoles","round":"","venue":"","high":"","low":"","movements":"","attendance":"","kind":"event"},{"iso":"2027-01-13","notes":"","day":"miércoles","round":"7","venue":"Hit Pádel Coslada","high":"","low":"","movements":"^ASC-DESCv","attendance":"","kind":"round"},{"iso":"2027-01-20","notes":"","day":"miércoles","round":"8","venue":"Hit Pádel Coslada","high":"","low":"","movements":"","attendance":"","kind":"round"},{"iso":"2027-01-27","notes":"","day":"miércoles","round":"9","venue":"Hit Pádel Coslada","high":"","low":"","movements":"","attendance":"","kind":"round"},{"iso":"2027-02-03","notes":"","day":"miércoles","round":"10","venue":"Hit Pádel Coslada","high":"","low":"","movements":"","attendance":"","kind":"round"},{"iso":"2027-02-10","notes":"Entrega premios","day":"miércoles","round":"PLAYOFFS, SEMIFINAL Y FINAL","venue":"Hit Pádel Coslada","high":"CAMPEONES INVIERNO","low":"SUBCAMPEONES","movements":"PLAYOFFS ASCENSO-DESCENSO ASCIENDEN=","attendance":"Reset bloqueos","kind":"final"}],"VI:PRIMAVERA":[{"iso":"2027-02-17","notes":"","day":"miércoles","round":"1","venue":"Hit Pádel Coslada","high":"","low":"","movements":"","attendance":"","kind":"round"},{"iso":"2027-02-24","notes":"","day":"miércoles","round":"2","venue":"Hit Pádel Coslada","high":"","low":"","movements":"","attendance":"","kind":"round"},{"iso":"2027-03-03","notes":"","day":"miércoles","round":"3","venue":"Hit Pádel Coslada","high":"","low":"","movements":"se deciden ascensos y descensos","attendance":"","kind":"round"},{"iso":"2027-03-10","notes":"","day":"miércoles","round":"4","venue":"Hit Pádel Coslada","high":"","low":"","movements":"^ASC-DESCv","attendance":"","kind":"round"},{"iso":"2027-03-17","notes":"","day":"miércoles","round":"5","venue":"Hit Pádel Coslada","high":"","low":"","movements":"","attendance":"","kind":"round"},{"iso":"2027-03-24","notes":"","day":"miércoles","round":"6","venue":"Hit Pádel Coslada","high":"","low":"","movements":"se deciden ascensos y descensos","attendance":"","kind":"round"},{"iso":"2027-03-31","notes":"","day":"miércoles","round":"7","venue":"Hit Pádel Coslada","high":"","low":"","movements":"^ASC-DESCv","attendance":"","kind":"round"},{"iso":"2027-04-07","notes":"","day":"miércoles","round":"8","venue":"Hit Pádel Coslada","high":"","low":"","movements":"","attendance":"","kind":"round"},{"iso":"2027-04-14","notes":"","day":"miércoles","round":"9","venue":"Hit Pádel Coslada","high":"","low":"","movements":"","attendance":"","kind":"round"},{"iso":"2027-04-21","notes":"","day":"miércoles","round":"10","venue":"Hit Pádel Coslada","high":"","low":"","movements":"","attendance":"","kind":"round"},{"iso":"2027-04-28","notes":"Entrega premios","day":"miércoles","round":"PLAYOFFS, SEMIFINAL Y FINAL","venue":"Hit Pádel Coslada","high":"CAMPEONES PRIMAVERA","low":"SUBCAMPEONES","movements":"PLAYOFFS ASCENSO-DESCENSO ASCIENDEN=","attendance":"Reset bloqueos","kind":"final"}],"VI:VERANO":[{"iso":"2027-05-05","notes":"","day":"miércoles","round":"1","venue":"Hit Pádel Coslada","high":"","low":"","movements":"-","attendance":"","kind":"round"},{"iso":"2027-05-12","notes":"","day":"miércoles","round":"2","venue":"Hit Pádel Coslada","high":"","low":"","movements":"-","attendance":"","kind":"round"},{"iso":"2027-05-19","notes":"","day":"miércoles","round":"3","venue":"Hit Pádel Coslada","high":"","low":"","movements":"se deciden ascensos y descensos","attendance":"","kind":"round"},{"iso":"2027-05-26","notes":"","day":"miércoles","round":"4","venue":"Hit Pádel Coslada","high":"","low":"","movements":"Roger ^ASC-DESCv Loren","attendance":"","kind":"round"},{"iso":"2027-06-02","notes":"","day":"miércoles","round":"5","venue":"Hit Pádel Coslada","high":"","low":"","movements":"-","attendance":"","kind":"round"},{"iso":"2027-06-05","notes":"TORNEO VERANO","day":"sábado","round":"10,45h Torneo verano + barbacoa","venue":"Hit Pádel Coslada","high":"CAMPEONES TORNEO VERANO","low":"SUBCAMPEONES","movements":"","attendance":"","kind":"event"},{"iso":"2027-06-09","notes":"","day":"miércoles","round":"6","venue":"Hit Pádel Coslada","high":"","low":"","movements":"se deciden ascensos y descensos","attendance":"","kind":"round"},{"iso":"2027-06-16","notes":"","day":"miércoles","round":"7","venue":"Hit Pádel Coslada","high":"","low":"","movements":"Adri ^ASC -DESCv Golden","attendance":"","kind":"round"},{"iso":"2027-06-23","notes":"","day":"miércoles","round":"8","venue":"Hit Pádel Coslada","high":"","low":"","movements":"-","attendance":"","kind":"round"},{"iso":"2027-06-30","notes":"","day":"miércoles","round":"9","venue":"Hit Pádel Coslada","high":"","low":"","movements":"-","attendance":"","kind":"round"},{"iso":"2027-07-07","notes":"","day":"miércoles","round":"10","venue":"Hit Pádel Coslada","high":"","low":"","movements":"-","attendance":"","kind":"round"},{"iso":"2027-07-14","notes":"Entrega premios","day":"miércoles","round":"PLAYOFFS, SEMIFINAL Y FINAL + CENA","venue":"Hit Pádel Coslada","high":"CAMPEONES VERANO","low":"SUBCAMPEONES","movements":"PLAYOFFS ASCENSO-DESCENSO","attendance":"Reset bloqueos","kind":"final"}]}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
 const API_URL_DEFAULT="https://script.google.com/macros/s/AKfycbzEW3yF8O7qpukomI-hYd_xLNpC9RyG5shyjnqbH94XcxBPIxmrAsSyn2he9YjoWZEB/exec";
@@ -5541,6 +5575,7 @@ function fs188ApplySeasonalBackground(displayed){
   const header=document.querySelector('header.fs188-seasonal');
   const banner=document.querySelector('.activeBar.fs188-seasonal');
   if(header)header.dataset.fs188Season=activeSeason;
+  calendarV210.update(activeData||(!viewingHistory&&displayed));
   if(banner)banner.dataset.fs188Season=displayedSeason;
 }
 
@@ -13803,6 +13838,118 @@ async function leagueExportHistoryV209(){
 }
 leagueTabV209.addEventListener("click",()=>setHistoryStatsMode("league"));
 leagueExportV209.addEventListener("click",leagueExportHistoryV209);
+
+const calendarV210 = (() => {
+  const panel = document.getElementById("seasonCalendarV210");
+  const period = document.getElementById("calendarPeriodV210");
+  const status = document.getElementById("calendarStatusV210");
+  const list = document.getElementById("calendarListV210");
+  const names = {OTONO:"Otoño",INVIERNO:"Invierno",PRIMAVERA:"Primavera",VERANO:"Verano"};
+  const seed = document.getElementById("calendarSeedV210").textContent;
+  const backups = JSON.parse(seed);
+  const cache = new Map();
+  const attempts = new Map();
+  let active = null;
+
+  const normalize = value => String(value || "").trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const quiet = value => !value || /^[-‐–—]+$/.test(value);
+  const prize = value => /^(?:CAMPEONES|SUBCAMPEONES)(?: (?:OTONO|INVIERNO|PRIMAVERA|VERANO|TORNEO (?:NAVIDAD|VERANO)))?$/.test(normalize(value)) ? "" : value;
+  const span = (parent, className, value) => {
+    const element = document.createElement("span");
+    element.className = className;
+    element.textContent = value;
+    parent.append(element);
+  };
+
+  function paint() {
+    if (!active) {
+      status.textContent = "El calendario se mostrará al cargar la jornada vigente.";
+      list.replaceChildren();
+      return;
+    }
+    const current = cache.get(active.key);
+    const backup = backups[active.key];
+    const entries = current?.entries || backup || [];
+    status.textContent = current ? (attempts.get(active.key)?.failed ? "Última lectura de Google Sheets" : "Actualizado desde Google Sheets")
+      : backup ? "Copia del calendario del 26/11/2026"
+      : attempts.get(active.key)?.failed ? "Calendario no disponible para este trimestre." : "Cargando calendario…";
+    list.replaceChildren(...entries.map(row => {
+      const item = document.createElement("li");
+      item.dataset.kind = row.kind;
+      const selected = row.kind === "round" ? row.round === active.number : row.kind === "final" && active.final;
+      if (selected) item.setAttribute("aria-current", "true");
+      const when = document.createElement("div");
+      const date = document.createElement("time");
+      date.dateTime = row.iso;
+      const [, month, day] = row.iso.split("-");
+      date.textContent = day + "/" + month;
+      when.append(date);
+      span(when, "calendarDayV210", row.day);
+      const info = document.createElement("div");
+      const label = row.kind === "round" ? "Jornada " + row.round
+        : row.kind === "final" ? "Playoffs, semifinal y final" : row.notes || row.round;
+      span(info, "calendarNameV210", label + (selected ? " · Actual" : ""));
+      const movements = row.movements.replace(/^\s*\^?ASC\s*[-–]\s*DESCv?\s*$/i,"Ascensos y descensos").replace(/\s*ASCIENDEN=\s*$/i,"");
+      const locks = row.kind === "round"
+        ? [row.high && "Alta: " + row.high, row.low && "Baja: " + row.low] : [prize(row.high), prize(row.low)];
+      const extra = row.kind === "final" ? [row.notes, /CENA/i.test(row.round) && "Cena"] : [];
+      const items = [...(row.kind === "round" ? [] : [row.venue]), ...extra, movements, ...locks, row.attendance && (/^\d+$/.test(row.attendance) ? row.attendance+" asistentes" : row.attendance)]
+        .filter(value => !quiet(value));
+      if (items.length) span(info, "calendarMetaV210", items.join(" · "));
+      item.append(when, info);
+      return item;
+    }));
+  }
+
+  async function refresh() {
+    if (!panel.open || !active) return;
+    const {key, year, season} = active;
+    const previous = attempts.get(key);
+    if (previous && Date.now() - previous.at < 60000) return;
+    const attempt = {at: Date.now(), failed:false};
+    attempts.set(key, attempt);
+    try {
+      const url = new URL(API_URL, location.href);
+      url.searchParams.set("accion","calendarioTrimestreV210");
+      url.searchParams.set("anio",year);
+      url.searchParams.set("trimestre",season);
+      url.searchParams.set("_",String(Date.now()));
+      const response = await fetchWithTimeout(url.href,{cache:"no-store"},8000);
+      const data = response.ok ? await response.json() : null;
+      if (!data?.ok || data.year !== year || data.season !== season || !Array.isArray(data.entries) || !data.entries.length) throw Error("Calendario no disponible");
+      cache.set(key,data);
+    } catch {
+      attempt.failed = true;
+    }
+    if (active?.key === key) paint();
+  }
+
+  panel.addEventListener("toggle", () => {
+    if (panel.open) {paint(); void refresh();}
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) void refresh();
+  });
+
+  return {
+    update(round) {
+      const title = normalize(round?.hoja);
+      const year = normalize(round?.temporada).match(/^(?:ANO )?([IVXLCDM]+)$/)?.[1]
+        || title.match(/\b(?:ANO |A[ -])([IVXLCDM]+)\b/)?.[1];
+      const season = normalize(leagueSeasonOfV209(round));
+      if (!year || !names[season]) return;
+      const next = {year,season,key:year+":"+season,number:String(round?.jornada ?? "").trim(),final:String(round?.tipo)==="fin_trimestre"};
+      const changed = active?.key !== next.key || active.number !== next.number || active.final !== next.final;
+      active = next;
+      panel.dataset.season = season;
+      period.textContent = names[season] + " · Año " + year;
+      if (panel.open) {
+        if (changed) paint();
+        void refresh();
+      }
+    }
+  };
+})();
 
 setView("cuadro");
 setStatsTab("clasificacion");
