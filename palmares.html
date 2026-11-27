@@ -124,7 +124,7 @@
     <tbody></tbody>
   </table>
 </details>
-<div class="foot">FOUR SEASONS PÁDEL · PALMARÉS · WEB V210 · CLASIFICACIÓN GENERAL</div>
+<div class="foot">FOUR SEASONS PÁDEL · PALMARÉS · WEB V211 · CLASIFICACIÓN GENERAL Y TRIMESTRAL</div>
 </div>
 
 <script>
@@ -426,7 +426,7 @@ function bestSingle(all){const a=[];all.forEach(m=>{if(!Number.isFinite(Number(m
 <script src="palmares_v137.js?v=137"></script>
 <script src="palmares_v138.js?v=138"></script>
 <script src="palmares_v148.js?v=148"></script>
-<script src="palmares_v146.js?v=146"></script>
+<!-- V211: la corrección de mejor trimestre se realiza al final del HTML. -->
 <script src="palmares_v147.js?v=147"></script>
 <script src="palmares_v149.js?v=149"></script>
 <script src="palmares_v150.js?v=150"></script>
@@ -774,6 +774,79 @@ async function showPersonalPosition(){
  }catch(_){points.textContent='Clasificación no disponible';}
 }
 if(PLAYER_NAME||PLAYER_KEY)void showPersonalPosition();
+
+/* V211 · Mejor trimestre histórico. Independiente del resto del palmarés. */
+const quarterIconsV211={OTOÑO:'🍂',INVIERNO:'❄️',PRIMAVERA:'🌱',VERANO:'☀️'};
+async function quarterHistoryV211(){
+ if(FS_FORCED_154)throw Error('Respaldo Sheets solicitado');
+ const rows=[];
+ for(let offset=0;;offset+=250){
+  const batch=await rest('historico_clasificaciones_trimestrales',{
+   select:'temporada,estacion,posicion,nombre,jugador_id,puntos,provisional,orden',
+   order:'temporada.asc,estacion.asc,orden.asc',limit:'250',offset:String(offset)
+  });
+  if(!Array.isArray(batch))throw Error('Histórico trimestral inválido');
+  rows.push(...batch);if(batch.length<250)break;
+ }
+ if(!rows.length)throw Error('Histórico trimestral vacío');
+ // Usar la clasificación activa verificada en lugar de una instantánea antigua.
+ try{
+  const {round,ranking}=await roundAndClassification();
+  const year=String(round.temporada||'').toUpperCase(),season=leagueSeasonOfV209(round);
+  if(!romanYear(year)||!season||!ranking.length)throw Error('Periodo activo inválido');
+  const live=ranking.filter(p=>String(p.nombre||'').trim()&&Number(p.posicion)>0&&Number.isFinite(Number(p.puntos)))
+   .sort((a,b)=>Number(b.puntos)-Number(a.puntos)||Number(a.posicion)-Number(b.posicion));
+  if(live.length!==ranking.length)throw Error('Clasificación activa incompleta');
+  for(let i=rows.length-1;i>=0;i--)if(rows[i].temporada===year&&rows[i].estacion===season)rows.splice(i,1);
+  live.forEach((p,i)=>rows.push({temporada:year,estacion:season,posicion:i+1,nombre:p.nombre,jugador_id:p.jugador,puntos:p.puntos,provisional:true,active:true}));
+ }catch(e){console.warn('V211: se conserva la última instantánea del trimestre activo',e)}
+ return rows;
+}
+function quarterBestV211(rows,identity){
+ const periods=new Map();
+ for(const r of rows){
+  if(!quarterIconsV211[r.estacion]||!romanYear(r.temporada)||!Number.isInteger(Number(r.posicion))||Number(r.posicion)<1)continue;
+  if(leaguePlayerV209(r.nombre,r.jugador_id).key!==identity)continue;
+  const k=r.temporada+'|'+r.estacion;
+  if(periods.has(k)){periods.set(k,null);continue;} // no elegir arbitrariamente entre duplicados
+  periods.set(k,r);
+ }
+ const best=new Map();
+ for(const r of periods.values()){
+  if(!r)continue;
+  const pos=Number(r.posicion),old=best.get(r.temporada);
+  if(!old||pos<old.pos)best.set(r.temporada,{pos,rows:[r]});
+  else if(pos===old.pos)old.rows.push(r);
+ }
+ return best;
+}
+async function showQuarterHistoryV211(){
+ const box=document.getElementById('seasons');if(!box)return;
+ try{
+  const rows=await quarterHistoryV211();
+  function render(){
+   const shown=document.getElementById('playerName')?.textContent;
+   const identity=leaguePlayerV209(shown&&shown!=='—'?shown:(PLAYER_NAME||PLAYER_KEY),PLAYER_KEY).key;
+   const best=quarterBestV211(rows,identity);
+   for(const card of box.querySelectorAll('.season')){
+    const year=(card.querySelector('span')?.textContent||'').replace(/\s*·\s*ACTUAL\s*/i,'').trim().toUpperCase();
+    const el=card.querySelector('.seasonBest strong');if(!el)continue;
+    const b=best.get(year);
+    const ordered=b?[...b.rows].sort((a,b)=>leagueSeasonV209.indexOf(a.estacion)-leagueSeasonV209.indexOf(b.estacion)):[];
+    const value=b?`${b.pos}º · ${ordered.map(r=>quarterIconsV211[r.estacion]).join('')}${ordered.some(r=>r.provisional)?'*':''}`:'—';
+    const title=b?ordered.map(r=>`${r.estacion}: ${b.pos}º${r.active?' (en curso)':r.provisional?' (provisional)':''}`).join(' · '):'Sin clasificación trimestral identificada';
+    if(el.textContent!==value)el.textContent=value;
+    if(el.title!==title)el.title=title;
+   }
+  }
+  // V137 y V138 construyen las tarjetas de forma asíncrona; actualizar cuando estén listas.
+  const observer=new MutationObserver(render);observer.observe(box,{childList:true,subtree:true,characterData:true});
+  const name=document.getElementById('playerName');if(name)observer.observe(name,{childList:true,subtree:true,characterData:true});
+  render();
+  const note=document.createElement('div');note.className='note';note.textContent='Mejor trimestre: histórico de clasificaciones. * Trimestre en curso o clasificación provisional.';box.after(note);
+ }catch(e){console.warn('V211: histórico no disponible; se conserva el cálculo anterior',e);}
+}
+if(PLAYER_NAME||PLAYER_KEY)void showQuarterHistoryV211();
 
 })();
 </script>
