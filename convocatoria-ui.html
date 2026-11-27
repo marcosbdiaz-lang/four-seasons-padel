@@ -59,13 +59,35 @@ function showLive(d,isLive){live=d;excluded.clear();promoted.clear();selected=d.
 $('mirror').onclick=()=>{invalidate();generatePairs();renderPairs()};$('restore').onclick=()=>{invalidate();resetChoices();$('pairNote').textContent='Propuesta original de Sheets; revisar contra el cuadro efectivo.'};
 function invalidate(){previewState=null;$('save').disabled=true;}
 function err(e){invalidate();$('writeLog').textContent='ERROR: '+(e.message||e);$('loginMsg').textContent=e.message||e;}
-function rpc(name,args,ok){if(typeof google==='undefined'||!google.script?.run){err(new Error('Abre la URL de la aplicación web de Apps Script, no el archivo local.'));return;}google.script.run.withSuccessHandler(ok).withFailureHandler(err)[name](...args)}
+function rpc(name,args,ok,fail=err){try{if(typeof google==='undefined'||!google.script?.run)throw Error('Abre la URL de la aplicación web de Apps Script, no el archivo local.');google.script.run.withSuccessHandler(d=>{try{ok(d)}catch(e){fail(e)}}).withFailureHandler(fail)[name](...args)}catch(e){fail(e)}}
 $('loginBtn').onclick=()=>{const pin=$('pin').value;$('pin').value='';$('loginMsg').textContent='Validando…';rpc('CV6_LOGIN',[pin],t=>{token=t;$('loginMsg').textContent='Cargando datos…';rpc('CV6_LEER',[token],d=>{$('login').hidden=true;$('privatePanel').hidden=false;showLive(d,true)})})};
 $('pin').onkeydown=e=>{if(e.key==='Enter')$('loginBtn').click()};
 $('logout').onclick=()=>{const t=token;token='';live=null;data=null;choices=[];selected=[];excluded.clear();promoted.clear();$('raw').value='';$('review').hidden=true;$('privatePanel').hidden=true;$('login').hidden=false;$('loginMsg').textContent='Sesión cerrada';invalidate();rpc('CV6_LOGOUT',[t],()=>{})};
 $('refresh').onclick=()=>{if(token&&confirm('Se volverán a leer los datos de Sheets y se reiniciarán las sustituciones y parejas manuales. Los satélites no cambian. ¿Continuar?'))rpc('CV6_LEER',[token],d=>showLive(d,true))};
 function payload(){if(!live||!data||data.raw!==$('raw').value)throw Error('Analiza primero la convocatoria actual');if(data.groups.filter(g=>g.type==='cuadro').length!==1||!data.groups.some(g=>g.type==='satelite'))throw Error('Bloques detectados: '+data.groups.map(g=>g.label).join(', ')+'. Debe haber un cuadro y al menos un satélite. Pega el mensaje completo de WhatsApp y pulsa Analizar convocatoria.');if(data.notes.length)throw Error('Revisa las líneas no interpretadas antes de guardar: '+data.notes.join(' · '));const resolve=n=>{const p=catalog().find(x=>norm(x[2])===norm(n)||norm(x[1])===norm(n));if(!p)throw Error('Nombre no identificado: '+n);return p[2]};const groups=data.groups.filter(g=>g.type==='satelite');const satellites=groups.map(g=>{let m=g.time.match(/^(\d{1,2})(?:[.:](\d{2}))?\s*H$/i);if(!m)throw Error('Horario no reconocido');if(g.players.length!==4)throw Error('Cada satélite debe tener 4 plazas');return {court:g.court,time:m[1].padStart(2,'0')+':'+(m[2]||'00'),players:g.players.map(p=>p.name&&p.status!=='baja'?resolve(p.name):'')}});const pend=data.groups.flatMap(g=>g.players).filter(p=>p.name&&p.status==='pendiente');if(pend.length&&!$('acceptWarnings').checked)throw Error('Hay pendientes: '+pend.map(p=>p.name).join(', '));const bad=data.groups.filter(g=>g.type==='cuadro').flatMap(g=>g.players).filter(p=>p.status==='baja'&&p.name).map(p=>norm(resolve(p.name)));if(selected.some(p=>bad.includes(norm(p))))throw Error('Hay una baja todavía seleccionada en cuadro');return {revision:live.revision,date:data.date,roster:[...selected],pairs:choices.map(p=>[...p]),satellites,acceptWarnings:$('acceptWarnings').checked};}
 $('preview').onclick=()=>{try{invalidate();const p=payload();$('writeLog').textContent='Validando…';rpc('CV6_PREVIEW',[token,p],v=>{previewState={p,v};$('writeLog').textContent='Jornada: '+v.target+'\n'+v.changes.map(c=>c.range+': '+c.before.flat().join(' | ')+' → '+c.after.flat().join(' | ')).join('\n')+(v.positionWarnings?.length?'\nPOSICIONES (permitidas): '+v.positionWarnings.join(' · '):'');$('save').disabled=!live.writeEnabled||!!live.warnings?.length;if(!live.writeEnabled||live.warnings?.length)$('writeLog').textContent+='\nMODO SEGURO: guardado deshabilitado hasta habilitar escritura y corregir referencias.'})}catch(e){err(e)}};
-$('save').onclick=()=>{try{const state=previewState;if(!state||JSON.stringify(payload())!==JSON.stringify(state.p))throw Error('La propuesta cambió: vuelve a previsualizar');if(!confirm('¿Guardar los cruces en '+state.v.target+' y actualizar el cuadro oficial de clasificación? Se creará un respaldo.'))return;invalidate();rpc('CV6_SAVE',[token,state.p,state.v.digest],r=>{$('writeLog').textContent=(r.verified?'VERIFICADO':'REVISAR')+' · '+r.target+'\n'+r.warning+'\nRespaldo: '+r.backup; $('preview').disabled=true;})}catch(e){err(e)}};
+$('save').onclick=()=>{try{
+ const state=previewState;
+ if(!state||JSON.stringify(payload())!==JSON.stringify(state.p))throw Error('La propuesta cambió: vuelve a previsualizar');
+ if(!confirm('¿Guardar los cruces en '+state.v.target+' y actualizar el cuadro oficial de clasificación? Se creará un respaldo.'))return;
+ invalidate();$('preview').disabled=true;$('privatePanel').inert=true;
+ $('writeLog').textContent='Guardando y verificando en Sheets…';
+ const release=()=>$('privatePanel').inert=false;
+ const reloadFail=e=>{release();$('preview').disabled=true;$('writeLog').textContent+='\nNo se ha podido actualizar la revisión: '+(e.message||e)+'. Pulsa Actualizar desde Sheets antes de editar y guardar otra vez.';};
+ rpc('CV6_SAVE',[token,state.p,state.v.digest],r=>{
+  const message=(r.verified?'VERIFICADO':'REVISAR')+' · '+r.target+'\n'+r.warning+'\nRespaldo: '+r.backup;
+  $('writeLog').textContent=message;
+  if(!r.verified){release();$('preview').disabled=true;$('writeLog').textContent+='\nRevisa Sheets y pulsa Actualizar desde Sheets antes de continuar.';return;}
+  $('writeLog').textContent+='\nActualizando revisión de Sheets…';
+  rpc('CV6_LEER',[token],d=>{
+   if(!d||d.target!==state.v.target){release();$('preview').disabled=true;$('writeLog').textContent=message+'\nLa jornada ha cambiado. Vuelve a iniciar sesión antes de preparar otra convocatoria.';return;}
+   showLive(d,true);
+   const ids=d.players.map(p=>p[2]).slice().sort().join('|'), saved=state.p.roster.slice().sort().join('|');
+   if(ids===saved){choices=state.p.pairs.map(p=>p.slice());renderPairs();$('pairNote').textContent='Parejas de la última publicación conservadas. Puedes modificarlas y volver a previsualizar.';}
+   invalidate();release();
+   $('writeLog').textContent=message+(d.errors?.length||d.warnings?.length?'\nRevisa los avisos actuales antes de otra publicación.':'\nRevisión actualizada. Puedes modificar y volver a previsualizar sin salir.');
+  },reloadFail);
+ },e=>{release();$('preview').disabled=false;err(e);});
+}catch(e){err(e)}};
 $('privatePanel').addEventListener('change',invalidate);$('privatePanel').addEventListener('drop',invalidate);$('raw').addEventListener('input',invalidate);
 </script></html>
