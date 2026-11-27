@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>4SP · Convocatorias</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#101923;color:#eaf1f8;font:16px system-ui,sans-serif}main{width:min(420px,85vw);padding:24px;border:1px solid #384c60;border-radius:16px;background:#182739}h1{font-size:24px}a{display:block;background:#efb45b;color:#17202a;text-align:center;padding:14px;border-radius:8px;text-decoration:none;font-weight:700}p{line-height:1.5;color:#bacbdc}</style></head><body><main><h1>4SP · Convocatorias</h1><p id="status">Acceso privado del presidente.</p><a id="open" hidden>Entrar al gestor</a></main><script>
+// Sustituye únicamente el valor siguiente por la URL /exec de tu implementación existente.
+const APP_URL = 'PEGAR_AQUI_URL_EXEC';
+const button = document.getElementById('open');
+if (/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(APP_URL)) {
+  button.href = APP_URL; button.hidden = false;
+  window.location.replace(APP_URL);
+} else { document.getElementById('status').textContent = 'Falta configurar la URL de la aplicación privada.'; }
+</script></body></html>
