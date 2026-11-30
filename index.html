@@ -3461,6 +3461,12 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
 .quarterRankRowV210 .qrName{min-width:0;overflow-wrap:anywhere}.quarterRankRowV210 .qrId{color:#9ea6ab;font-size:11px;margin-left:7px}.quarterRankRowV210 .qrPoints{color:#ffe28a;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:480px){.quarterRankRowV210{grid-template-columns:30px 34px minmax(0,1fr) auto;gap:5px;padding:6px;font-size:12px}.quarterRankRowV210 img{width:32px;height:32px}.quarterRankRowV210 .qrId{display:inline;margin-left:4px;font-size:10px}#quarterRankLoadV210,#graphLoadHistoryBtn{flex:1 1 130px;white-space:normal;font-size:10px;padding:10px 6px}}
 </style>
+<style id="fs-president-footer-css">
+.fsPresidentFooter{margin:13px auto 0;display:flex;flex-direction:column;align-items:center;gap:7px;letter-spacing:.11em;font-size:9px;color:#b5a37a;font-weight:650}
+.fsPresidentLinks{display:flex;justify-content:center;flex-wrap:wrap;gap:7px}
+.fsPresidentLinks a{display:inline-flex;align-items:center;justify-content:center;padding:5px 10px;min-height:26px;border:1px solid rgba(230,189,84,.32);border-radius:5px;background:#101519;color:#d4b66b;font-size:10px;font-weight:700;letter-spacing:.05em;text-decoration:none}
+.fsPresidentLinks a:hover,.fsPresidentLinks a:focus-visible{border-color:#e6bd54;color:#ffe28a;outline-offset:3px}
+</style>
 </head>
 <body>
 
@@ -4297,7 +4303,15 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
 
 
 </main>
-<footer><strong>LIGA FOUR SEASONS PÁDEL</strong> · HITPADEL INDOOR COSLADA · CUATRO ESTACIONES, UNA PASIÓN · <button type="button" id="fs184-version" class="fs184-version" aria-haspopup="dialog" aria-controls="fs184-version-dialog" aria-expanded="false" title="Ver novedades de V209">V209</button></footer>
+<footer><strong>LIGA FOUR SEASONS PÁDEL</strong> · HITPADEL INDOOR COSLADA · CUATRO ESTACIONES, UNA PASIÓN
+  <nav class="fsPresidentFooter" aria-label="Despacho del presidente">
+    <span>DESPACHO DEL PRESIDENTE</span>
+    <div class="fsPresidentLinks">
+      <a href="https://www.fourseasonspadel.es/convocatoria" target="_blank" rel="noopener noreferrer">CONVOCATORIAS</a>
+      <a href="https://www.fourseasonspadel.es/fotos" target="_blank" rel="noopener noreferrer">FOTOS</a>
+    </div>
+  </nav>
+</footer>
 <div id="fs184-version-dialog" class="fs184-backdrop" hidden>
   <div class="fs184-modal" role="dialog" aria-modal="true" aria-labelledby="fs184-version-heading" tabindex="-1">
     <button type="button" id="fs184-version-close" class="fs184-close" aria-label="Cerrar novedades">×</button>
@@ -10323,7 +10337,7 @@ async function exportVisibleSectionV79(sectionId,filename){
   // 1) no existe un segundo windowWidth móvil que anule el viewport desktop;
   // 2) el onclone localiza el clon por data-attribute único, nunca por un ID duplicado.
   const DESKTOP_VIEWPORT_V124=1600;
-  const DESKTOP_SECTION_V124=1560;
+  let DESKTOP_SECTION_V124=1560;
 
   const exportWrap=document.createElement("div");
   exportWrap.setAttribute("aria-hidden","true");
@@ -10419,7 +10433,14 @@ async function exportVisibleSectionV79(sectionId,filename){
     if(!remaining)throw new Error("No hay satélites con jugadores en la jornada consultada para exportar");
     const grid=exportSource.querySelector("#satGrid");
     if(grid&&remaining){
-      grid.style.gridTemplateColumns=`repeat(${Math.min(5,remaining)},minmax(0,1fr))`;
+      // Exportación adaptativa: contar SOLO tarjetas con jugadores, después de filtrar.
+      satColumnsV124=Math.min(5,remaining);
+      const gap=12;
+      DESKTOP_SECTION_V124=Math.round((1560-4*gap)/5*satColumnsV124+(satColumnsV124-1)*gap);
+      exportSource.style.width=`${DESKTOP_SECTION_V124}px`;
+      exportSource.style.minWidth=`${DESKTOP_SECTION_V124}px`;
+      grid.style.setProperty('--fs168-sat-cols',String(satColumnsV124));
+      grid.style.setProperty('grid-template-columns',`repeat(${satColumnsV124},minmax(0,1fr))`,'important');
     }
   }
 
@@ -10439,6 +10460,7 @@ async function exportVisibleSectionV79(sectionId,filename){
     const canvas=await window.html2canvas(exportSource,{
       backgroundColor:"#070b0e",
       windowWidth:DESKTOP_VIEWPORT_V124,
+      width:DESKTOP_SECTION_V124,
       windowHeight:exportHeightV124,
       scale:1, // V124: salida estable tipo PC y menor consumo de memoria en móvil
       useCORS:true,
