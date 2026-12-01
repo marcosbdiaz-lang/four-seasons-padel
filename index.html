@@ -3413,9 +3413,9 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
 #calendarBodyV210{border-top:1px solid #27374b;padding:12px 14px 14px}
 #calendarStatusV210{margin:0;color:#c7d5e5;font-size:.8rem}
 #calendarStatusV210:empty{display:none}
-#calendarListV210{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(var(--calendar-rows,1),auto);grid-auto-flow:column;gap:7px;list-style:none;padding:0;margin:0}
+#calendarListV210{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(var(--calendar-rows,1),1fr);grid-auto-rows:1fr;grid-auto-flow:column;gap:7px;list-style:none;padding:0;margin:0}
 #calendarListV210:not(:empty){margin-top:8px}
-#calendarListV210 li{display:grid;grid-template-columns:5rem minmax(0,1fr);gap:10px;align-items:start;background:#182638;border:1px solid #2b3c53;border-radius:9px;padding:9px 10px;min-width:0}
+#calendarListV210 li{display:grid;grid-template-columns:5rem minmax(0,1fr);gap:10px;align-items:center;background:#182638;border:1px solid #2b3c53;border-radius:9px;padding:5px 10px;min-width:0}
 #calendarListV210 li[aria-current="true"]{border-color:var(--calendar-accent)}
 #calendarListV210 li[data-kind="event"]{background:#263044}
 #calendarListV210 li[data-kind="final"]{background:#183349}
@@ -3466,6 +3466,16 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
 .fsPresidentLinks{display:flex;justify-content:center;flex-wrap:wrap;gap:7px}
 .fsPresidentLinks a{display:inline-flex;align-items:center;justify-content:center;padding:5px 10px;min-height:26px;border:1px solid rgba(230,189,84,.32);border-radius:5px;background:#101519;color:#d4b66b;font-size:10px;font-weight:700;letter-spacing:.05em;text-decoration:none}
 .fsPresidentLinks a:hover,.fsPresidentLinks a:focus-visible{border-color:#e6bd54;color:#ffe28a;outline-offset:3px}
+</style>
+<style id="tournamentLinksNavidad2026">
+.eventActionsNavidad2026{grid-area:button;display:grid;gap:4px;min-width:0;width:100%;align-self:start}
+.eventActionsNavidad2026 .eventButtonV197{grid-area:auto;margin:0;text-decoration:none;text-align:center}
+.homeHighlightsV160 .upcomingEventV197{height:auto!important;min-height:156px!important;align-content:start!important}
+.tournamentLinkNavidad2026,.calendarTournamentLink2026{border:1px solid #e6bd54!important;background:linear-gradient(135deg,#24200f,#111519)!important;color:#ffe28a!important;text-decoration:none;font-weight:900;box-sizing:border-box}
+#calendarListV210 li > div:nth-child(2){display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+#calendarListV210 .calendarTournamentLink2026{display:block;width:max-content;text-align:center;max-width:100%;padding:2px 9px;margin:2px 0 0;border-radius:999px;font-size:10px;line-height:1.1}
+.tournamentLinkNavidad2026:hover,.calendarTournamentLink2026:hover{background:#483719!important;color:#fff4c4!important}
+.tournamentLinkNavidad2026:focus-visible,.calendarTournamentLink2026:focus-visible{outline:2px solid #ffe28a;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -3547,7 +3557,10 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
       <div><span>Plazas torneo</span><strong class="eventSoldOutV197">AGOTADAS</strong></div>
       <div><span>Plazas Barbacoa</span><strong class="eventAvailableV197">DISPONIBLES</strong></div>
     </div>
-    <button class="eventButtonV197" type="button" onclick="document.getElementById('eventPosterZoomV197').showModal()">🎄 VER CARTEL</button>
+    <div class="eventActionsNavidad2026">
+      <button class="eventButtonV197" type="button" onclick="document.getElementById('eventPosterZoomV197').showModal()">🎄 VER CARTEL</button>
+      <a class="eventButtonV197 tournamentLinkNavidad2026" href="https://www.fourseasonspadel.es/torneo-navidad-2026.html">IR A LA WEB DEL TORNEO ↗</a>
+    </div>
   </section>
 </div>
 </div>
@@ -6925,7 +6938,7 @@ function renderRanking(){
             ${detailPair("Posición",fmt(p.posicion))}
             ${detailPair("Posición anterior",fmt(p.posicionAnterior))}
             ${detailPair("Variación",p.cambioPosicion>0?`+${p.cambioPosicion}`:fmt(p.cambioPosicion))}
-            ${detailPair("Tendencia",p.subidaBajada==="^"?"▲ Sube":p.subidaBajada==="v"?"▼ Baja":"● Igual")}
+            ${detailPair("Tendencia",Number(p.cambioPosicion)>0?"▲ Sube":Number(p.cambioPosicion)<0?"▼ Baja":String(p.cambioPosicion??"").trim()!==""&&Number(p.cambioPosicion)===0?"● Igual":["^","↑"].includes(String(p.subidaBajada??"").trim())?"▲ Sube":["v","↓"].includes(String(p.subidaBajada??"").trim().toLowerCase())?"▼ Baja":String(p.subidaBajada??"").trim()==="="?"● Igual":"—")}
             ${detailPair("Plaza en Cuadro",String(p.enCuadro||"").trim().toLowerCase()==="sí"?"Sí":"No")}
             ${String(p.enCuadro||"").trim().toLowerCase()==="sí"?"":detailPair("Orden de entrada a cuadro",fmt(cuadroEntryOrder.get(String(p.fila))))}
             ${detailPair("Mano",fmt(p.mano))}
@@ -14072,6 +14085,13 @@ const calendarV210 = (() => {
       const items = [...(row.kind === "round" ? [] : [row.venue]), ...extra, movements, ...locks, row.attendance && (/^\d+$/.test(row.attendance) ? row.attendance+" asistentes" : row.attendance)]
         .filter(value => !quiet(value));
       if (items.length) span(info, "calendarMetaV210", items.join(" · "));
+      if (row.iso === "2026-12-12" && row.kind === "event" && /\bTORNEO\s+(?:DE\s+)?NAVIDAD\b/.test(normalize(label))) {
+        const tournamentLink = document.createElement("a");
+        tournamentLink.className = "calendarTournamentLink2026";
+        tournamentLink.href = "https://www.fourseasonspadel.es/torneo-navidad-2026.html";
+        tournamentLink.textContent = "IR A LA WEB DEL TORNEO ↗";
+        info.append(tournamentLink);
+      }
       item.append(when, info);
       return item;
     }));
