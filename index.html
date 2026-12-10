@@ -6742,7 +6742,7 @@ async function setStatsTab(tab){
 
 let classificationCuadroOnly=false;
 function visibleClassificationPlayers(){
-  return classificationCuadroOnly ? rankingData.filter(p=>String(p.enCuadro||"").trim().toLowerCase()==="sí").slice().sort((a,b)=>(Number(b.puntos)||0)-(Number(a.puntos)||0)||Number(a.posicion)-Number(b.posicion)) : rankingData.filter(p=>(Number(p&&p.puntos)||0)>0);
+  return classificationCuadroOnly ? rankingData.filter(fsPlaza224).slice().sort((a,b)=>(Number(b.puntos)||0)-(Number(a.puntos)||0)||Number(a.posicion)-Number(b.posicion)) : rankingData.filter(p=>(Number(p&&p.puntos)||0)>0);
 }
 function classificationCountLabel(){
   return `${visibleClassificationPlayers().length} ${classificationCuadroOnly?"jugadores con plaza en Cuadro":"jugadores con puntuación"}`;
@@ -6881,23 +6881,36 @@ function premiosSancionesHtml(p){
 // V224 · Avisos oficiales, exclusivamente de Sheets; nunca recalcular en el navegador.
 let fsMovimientos224=null;
 let fsMovimientosError224=false;
-const fsId224=p=>String(p?.jugador||'').trim();
+let fsMovimientosPendiente225=false;
+let fsMovimientosPeticion225=null;
+let fsMovimientosFecha225=0;
+const fsId224=p=>String(p?.jugador||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const fsPlaza224=p=>String(p?.enCuadro||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()==='si';
-async function fsCargarMovimientos224(){
-  fsMovimientos224=null; fsMovimientosError224=false;
-  try{
-    const u=new URL(API_URL);u.searchParams.set('accion','movimientosCuadroV224');u.searchParams.set('_',Date.now());
-    const r=await fetchWithTimeout(u.toString(),{cache:'no-store'},10000), d=await r.json();
-    if(!r.ok||!d.ok||d.hoja!==activeData?.hoja)throw Error('Avisos pendientes de sincronización');
-    fsMovimientos224=d;
-  }catch(e){fsMovimientosError224=true;}
+function fsCargarMovimientos224(){
+  const hoja=activeData?.hoja;
+  if(!hoja)return Promise.resolve();
+  if(fsMovimientos224?.hoja===hoja && Date.now()-fsMovimientosFecha225<30000)return Promise.resolve();
+  if(fsMovimientosPeticion225?.hoja===hoja)return fsMovimientosPeticion225.promise;
+  if(fsMovimientos224?.hoja!==hoja)fsMovimientos224=null;
+  fsMovimientosPendiente225=true;fsMovimientosError224=false;
+  const ticket={hoja};fsMovimientosPeticion225=ticket;
+  ticket.promise=(async()=>{
+    try{
+      const u=new URL(API_URL);u.searchParams.set('accion','movimientosCuadroV224');u.searchParams.set('_',Date.now());
+      const r=await fetchWithTimeout(u.toString(),{cache:'no-store'},30000), d=await r.json();
+      if(!r.ok||!d.ok||d.hoja!==hoja)throw Error(d.error||'La jornada de avisos no coincide');
+      if(activeData?.hoja!==hoja||fsMovimientosPeticion225!==ticket)return;
+      fsMovimientos224=d;fsMovimientosFecha225=Date.now();
+    }catch(e){if(fsMovimientosPeticion225===ticket){fsMovimientosError224=true;console.warn('[4SP avisos]',e.message);}}
+    finally{if(fsMovimientosPeticion225===ticket){fsMovimientosPeticion225=null;fsMovimientosPendiente225=false;if(classificationCuadroOnly&&rankingLoaded&&activeData?.hoja===hoja)renderRanking();}}
+  })();return ticket.promise;
 }
 function relegationBadgesV5(players){
   const result=new Map();
-  if(!classificationCuadroOnly||!fsMovimientos224)return result;
+  if(!classificationCuadroOnly||!fsMovimientos224||fsMovimientos224.hoja!==activeData?.hoja)return result;
   const labels={riesgo:'⚠️ Riesgo de descenso',desciende:'🔻 DESCIENDE',asciende:'⬆️ ASCIENDE'};
   for(const a of fsMovimientos224.avisos||[]){
-    const p=players.find(x=>fsId224(x)===a.id);
+    const p=players.find(x=>fsId224(x)===fsId224({jugador:a.id}));
     if(p)result.set(p,`<span class="fsRelegationV5 ${a.tipo==='desciende'?'final':a.tipo==='asciende'?'ascenso':''}">${labels[a.tipo]} · J${esc(a.jornada)}${a.tipo==='riesgo'?' · '+esc(a.porcentaje)+'%':''}</span>`);
   }
   return result;
@@ -6911,15 +6924,15 @@ function renderRanking(){
   // rankingData permanece completa para no alterar cálculos, reservas ni fuente.
   const visibleRanking=visibleClassificationPlayers();
   const relegationV5=relegationBadgesV5(rankingData);
-  if(classificationCuadroOnly && fsMovimientos224){
+  if(classificationCuadroOnly && fsMovimientos224?.hoja===activeData?.hoja){
     for(const a of fsMovimientos224.avisos||[]){
       if(!['asciende','desciende'].includes(a.tipo))continue;
-      const p=rankingData.find(x=>fsId224(x)===a.id)||a.jugador;
-      if(p&&!visibleRanking.some(x=>fsId224(x)===a.id)){visibleRanking.push(p); if(!rankingData.includes(p))relegationV5.set(p,`<span class="fsRelegationV5 ${a.tipo==='desciende'?'final':'ascenso'}">${a.tipo==='desciende'?'🔻 DESCIENDE':'⬆️ ASCIENDE'} · J${esc(a.jornada)}</span>`);}
+      const p=rankingData.find(x=>fsId224(x)===fsId224({jugador:a.id}))||a.jugador;
+      if(p&&!visibleRanking.some(x=>fsId224(x)===fsId224({jugador:a.id}))){visibleRanking.push(p); if(!rankingData.includes(p))relegationV5.set(p,`<span class="fsRelegationV5 ${a.tipo==='desciende'?'final':'ascenso'}">${a.tipo==='desciende'?'🔻 DESCIENDE':'⬆️ ASCIENDE'} · J${esc(a.jornada)}</span>`);}
     }
   }
 
-  statsMeta.textContent=classificationCountLabel()+(classificationCuadroOnly ? (visibleRanking.length>12?` · ${visibleRanking.length} jugadores visibles` : "")+(fsMovimientosError224?" · Avisos no disponibles":"") : "");
+  statsMeta.textContent=classificationCountLabel()+(classificationCuadroOnly ? (visibleRanking.length>12?` · ${visibleRanking.length} jugadores visibles` : "")+(fsMovimientosPendiente225?" · Actualizando avisos…":fsMovimientosError224?" · Avisos no disponibles (reabre la pestaña para reintentar)":"") : "");
 
   if(!visibleRanking.length){
     rankingList.innerHTML=`<div class="statsEmpty">${classificationCuadroOnly?"No hay jugadores con plaza en Cuadro.":"Todavía no hay jugadores con puntuación."}</div>`;
@@ -7376,7 +7389,7 @@ async function fetchActiveTrimesterFromSupabaseV83(year,season){
 
 async function ensureRanking(){
   if(rankingLoaded){
-    if(classificationCuadroOnly)await fsCargarMovimientos224();
+    if(classificationCuadroOnly)void fsCargarMovimientos224();
     renderRanking();
     return;
   }
@@ -7434,7 +7447,7 @@ async function ensureRanking(){
     });
 
     rankingLoaded=true;
-    if(classificationCuadroOnly)await fsCargarMovimientos224();
+    if(classificationCuadroOnly)void fsCargarMovimientos224();
     renderRanking();
     setLoadMetric("ranking","Clasificación",elapsed,source);
 
@@ -15117,7 +15130,7 @@ function aliasMap(){const map=new Map();function add(name,key){if(!name||!key)re
  return map}
 // Alias comprobado en jugadores_canonicos: nombre corto del cuadro -> ID canonico.
 // No inferir apellidos de forma automatica: evita cruzar fotos entre homonimos.
-const FS_PHOTO_CONFIRMED_ALIASES={'marcos':'marcos bueno','marcos b':'marcos bueno','adri':'adrian lopez','adri l':'adrian lopez','ace':'victor acena','lopez':'david lopez','luismi':'luis miguel palazon'};
+const FS_PHOTO_CONFIRMED_ALIASES={'marcos':'marcos bueno','marcos b':'marcos bueno','adri':'adrian lopez','adri l':'adrian lopez','ace':'victor acena','lopez':'david lopez','luismi':'luis miguel palazon','jose':'jose garcia','jose garcia':'jose garcia'};
 function photoIdentityKeyV209(value){
  const key=norm(String(value||"").replace(/^nombre:/,""));
  return key==="santiago segura jr"?"santiago segura gonzalez":key;
@@ -15138,6 +15151,7 @@ function resolvePhotoV209(name,canonicalKey,id){
   const byName=photoIdentityKeyV209(keyFor(name));
   const knownIdentity=canonicalKey&&!canonicalKey.startsWith("nombre:");
   const candidates=knownIdentity?[candidate,identity]:[candidate,identity,byName];
+  if(identity==="jose garcia"||identity==="jose"||(!knownIdentity&&byName==="jose garcia"))candidates.push("jose garcia","jose");
   // Un ID histórico solo puede aportar la misma identidad verificada.
   const listedId=norm(id);
   const idTarget=photoIdentityKeyV209(state.aliases.get(listedId)||FS_PHOTO_CONFIRMED_ALIASES[listedId]);
