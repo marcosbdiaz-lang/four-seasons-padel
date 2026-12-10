@@ -4329,7 +4329,7 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
 </footer>
 <dialog id="fsNewRoundDialogV216" aria-labelledby="fsNewRoundTitleV216" style="background:#111b26;color:#e3edf8;border:1px solid #8e7847;border-radius:12px;width:min(440px,calc(100% - 32px));padding:20px;box-sizing:border-box;">
   <h3 id="fsNewRoundTitleV216" style="margin:0 0 12px;color:#e6c97b">Nueva jornada · Presidente</h3>
-  <p style="font-size:.9rem">Consulta la siguiente fecha oficial. La creación está deshabilitada hasta conectar la macro original.</p>
+  <p style="font-size:.9rem">Consulta la siguiente fecha oficial. Si procede, podrás confirmar la creación. · V222</p>
   <form id="fsNewRoundFormV216" style="display:grid;gap:12px;">
     <label for="fsNewRoundPinV216">PIN PRESIDENTE</label>
     <input id="fsNewRoundPinV216" type="password" autocomplete="off" required maxlength="128" style="padding:10px;border:1px solid #607188;border-radius:6px;background:#1a2937;color:#fff;" />
@@ -14179,14 +14179,28 @@ const calendarV210 = (() => {
     e.preventDefault(); if(submit.disabled)return;
     submit.disabled=true;status.textContent="Comprobando PIN y calendario oficial…";
     const request={accion:"prepararNuevaJornadaV216",pin:pin.value}; pin.value="";
+    let writing=false;
+    const call=async body=>{
+      const r=await fetchWithTimeout(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify(body),cache:"no-store"},180000);
+      const x=await r.json();
+      if(!r.ok||!x.ok)throw Error(x.error||x.mensaje||"Revisa el despliegue de Apps Script");
+      return x;
+    };
+    request.accion="consultarJornada222";
     try{
-      const res=await fetchWithTimeout(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify(request),cache:"no-store"},20000);
-      const data=await res.json();
-      if(!res.ok||!data?.ok||!data.actual)throw Error(data?.error||data?.mensaje||"No se pudo comprobar el acceso. Comprueba el PIN y la versión del backend.");
-      const fecha=data.proxima?.fecha?.split("-").reverse().join("/");
-      if(dlg.open)status.textContent="Actual: "+data.actual.hoja+" · "+data.actual.estado+"\n"+(data.proxima?"Siguiente: "+data.proxima.hoja+" · "+fecha:"Siguiente: transición especial; requiere revisión.")+"\n"+data.motivo;
-    }catch(error){if(dlg.open)status.textContent=String(error.message||error);}
-    finally{submit.disabled=false;}
+      const p=await call(request),n=p.proxima;
+      if(!dlg.open)return;
+      const msg=p.actual.hoja+" · "+p.actual.estado+(n?"\nSiguiente · "+n.hoja+" · "+n.fecha:"");
+      status.textContent=msg+"\n"+p.motivo;
+      if(!p.puedeCrear||!n||!confirm(msg+"\n¿Crear esta jornada en Sheets?"))return;
+      writing=true;status.textContent="Creando jornada. Espera sin repetir la operación.";
+      const x=await call({...request,accion:"crearJornada222",origen:p.actual.hoja,hoja:n.hoja,fecha:n.fecha});
+      if(x.creada!==n.hoja)throw Error("Respuesta inesperada");
+      status.textContent=x.creada+" verificada en Sheets. Sincronización con Supabase pendiente de comprobar.";
+    }catch(e){status.textContent=(e.name==="AbortError"?"Tiempo de espera agotado.":e.message)+(writing?" Comprueba CONTROL WEB antes de repetir.":"")}
+    finally{submit.disabled=false;request.pin=""}
+
+
   });
 })();
 
