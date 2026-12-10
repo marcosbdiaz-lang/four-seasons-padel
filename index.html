@@ -4329,7 +4329,7 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
 </footer>
 <dialog id="fsNewRoundDialogV216" aria-labelledby="fsNewRoundTitleV216" style="background:#111b26;color:#e3edf8;border:1px solid #8e7847;border-radius:12px;width:min(440px,calc(100% - 32px));padding:20px;box-sizing:border-box;">
   <h3 id="fsNewRoundTitleV216" style="margin:0 0 12px;color:#e6c97b">Nueva jornada · Presidente</h3>
-  <p style="font-size:.9rem">Consulta la siguiente fecha oficial. Al confirmar, se congelará el acta abierta y se creará la siguiente jornada. · V224</p>
+  <p style="font-size:.9rem">Consulta la siguiente fecha oficial. Al confirmar, se congelará el acta abierta y se creará la siguiente jornada. · V224.1</p>
   <form id="fsNewRoundFormV216" style="display:grid;gap:12px;">
     <label for="fsNewRoundPinV216">PIN PRESIDENTE</label>
     <input id="fsNewRoundPinV216" type="password" autocomplete="off" required maxlength="128" style="padding:10px;border:1px solid #607188;border-radius:6px;background:#1a2937;color:#fff;" />
@@ -14179,7 +14179,7 @@ const calendarV210 = (() => {
     e.preventDefault(); if(submit.disabled)return;
     submit.disabled=true;status.textContent="Comprobando PIN y calendario oficial…";
     const request={accion:"prepararNuevaJornadaV216",pin:pin.value}; pin.value="";
-    let writing=false;
+    let writing=false,expected="";
     const call=async body=>{
       const r=await fetchWithTimeout(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify(body),cache:"no-store"},writing?390000:180000);
       const x=await r.json();
@@ -14195,11 +14195,30 @@ const calendarV210 = (() => {
       const msg=p.actual.hoja+" · "+p.actual.estado+(n?"\nSiguiente · "+n.hoja+" · "+n.fecha:"");
       status.textContent=msg+"\n"+p.motivo;
       if(!p.puedeCrear||!n||!confirm(msg+"\n¿Son definitivos los resultados?\nSe guardará una copia oculta, se sustituirán las fórmulas del acta por sus valores y se abrirá la siguiente jornada."))return;
-      writing=true;status.textContent="Si hay otra operación, esperaré hasta 150 segundos. Después guardaré la copia, cerraré el acta y crearé la jornada. Mantén abierta esta ventana.";
+      expected=n.hoja;writing=true;status.textContent="Si hay otra operación, esperaré hasta 150 segundos. Después guardaré la copia, cerraré el acta y crearé la jornada. Mantén abierta esta ventana.";
       const x=await call({...request,accion:"crearJornada223",confirmar:true,origen:p.actual.hoja,hoja:n.hoja,fecha:n.fecha});
       if(x.creada!==n.hoja)throw Error("Respuesta inesperada");
       status.textContent=x.cerrada+" CERRADA · "+x.creada+" ABIERTA en Sheets.\nCopia oculta "+x.backup+"\n"+x.sync;
-    }catch(e){status.textContent=(e.name==="AbortError"?"Tiempo de espera agotado.":e.message)+(writing?" Comprueba CONTROL WEB antes de repetir.":"")}
+    }catch(e){
+      const reason=e.name==="AbortError"?"Tiempo de espera agotado.":String(e.message||e);
+      status.textContent=reason;
+      if(writing){
+        let verified=false;
+        for(let attempt=0;attempt<3;attempt++){
+          status.textContent="Comprobando CONTROL WEB ("+(attempt+1)+"/3). No repitas la operación.\n"+reason;
+          if(attempt)await new Promise(resolve=>setTimeout(resolve,10000));
+          try{
+            const check=await call({accion:"consultarJornada223",pin:request.pin});
+            if(check.actual?.hoja===expected && check.actual.estado==="ABIERTA"){
+              status.textContent="CONTROL WEB confirma "+expected+" ABIERTA. No repitas la creación.\nRevisa el acta anterior y la sincronización.\nAviso inicial · "+reason;
+              verified=true;
+              break;
+            }
+          }catch(_ignored){}
+        }
+        if(!verified)status.textContent="No se ha podido confirmar "+expected+". No repitas la operación hasta revisar CONTROL WEB y las ejecuciones de Apps Script.\n"+reason;
+      }
+    }
     finally{submit.disabled=false;request.pin=""}
 
 
