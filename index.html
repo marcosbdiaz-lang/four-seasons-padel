@@ -4329,7 +4329,7 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
 </footer>
 <dialog id="fsNewRoundDialogV216" aria-labelledby="fsNewRoundTitleV216" style="background:#111b26;color:#e3edf8;border:1px solid #8e7847;border-radius:12px;width:min(440px,calc(100% - 32px));padding:20px;box-sizing:border-box;">
   <h3 id="fsNewRoundTitleV216" style="margin:0 0 12px;color:#e6c97b">Nueva jornada · Presidente</h3>
-  <p style="font-size:.9rem">Consulta la siguiente fecha oficial. Si procede, podrás confirmar la creación. · V222</p>
+  <p style="font-size:.9rem">Consulta la siguiente fecha oficial. Al confirmar, se congelará el acta abierta y se creará la siguiente jornada. · V223</p>
   <form id="fsNewRoundFormV216" style="display:grid;gap:12px;">
     <label for="fsNewRoundPinV216">PIN PRESIDENTE</label>
     <input id="fsNewRoundPinV216" type="password" autocomplete="off" required maxlength="128" style="padding:10px;border:1px solid #607188;border-radius:6px;background:#1a2937;color:#fff;" />
@@ -14186,17 +14186,17 @@ const calendarV210 = (() => {
       if(!r.ok||!x.ok)throw Error(x.error||x.mensaje||"Revisa el despliegue de Apps Script");
       return x;
     };
-    request.accion="consultarJornada222";
+    request.accion="consultarJornada223";
     try{
       const p=await call(request),n=p.proxima;
       if(!dlg.open)return;
       const msg=p.actual.hoja+" · "+p.actual.estado+(n?"\nSiguiente · "+n.hoja+" · "+n.fecha:"");
       status.textContent=msg+"\n"+p.motivo;
-      if(!p.puedeCrear||!n||!confirm(msg+"\n¿Crear esta jornada en Sheets?"))return;
-      writing=true;status.textContent="Creando jornada. Espera sin repetir la operación.";
-      const x=await call({...request,accion:"crearJornada222",origen:p.actual.hoja,hoja:n.hoja,fecha:n.fecha});
+      if(!p.puedeCrear||!n||!confirm(msg+"\n¿Son definitivos los resultados?\nSe guardará una copia oculta, se sustituirán las fórmulas del acta por sus valores y se abrirá la siguiente jornada."))return;
+      writing=true;status.textContent="Guardando copia, cerrando acta y creando jornada. Espera sin repetir la operación.";
+      const x=await call({...request,accion:"crearJornada223",confirmar:true,origen:p.actual.hoja,hoja:n.hoja,fecha:n.fecha});
       if(x.creada!==n.hoja)throw Error("Respuesta inesperada");
-      status.textContent=x.creada+" verificada en Sheets. Sincronización con Supabase pendiente de comprobar.";
+      status.textContent=x.cerrada+" CERRADA · "+x.creada+" ABIERTA en Sheets.\nCopia oculta "+x.backup+"\n"+x.sync;
     }catch(e){status.textContent=(e.name==="AbortError"?"Tiempo de espera agotado.":e.message)+(writing?" Comprueba CONTROL WEB antes de repetir.":"")}
     finally{submit.disabled=false;request.pin=""}
 
