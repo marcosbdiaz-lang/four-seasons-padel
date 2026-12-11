@@ -167,10 +167,27 @@ function wspRefresh(){
  wsp('wspJornada').textContent=target+' · '+wspDate(live.date);
  const official=new Map(wspOfficial.map(x=>[wspKey(x.id),x]));
  const rep=wsp('wspReplacements');rep.replaceChildren();
- const departures=wspOfficial.filter(m=>['BAJA','DESCENSO'].includes(m.movimiento)&&!selected.some(id=>wspKey(id)===wspKey(m.id)));
- if(departures.length){rep.append(el('h3','Sustituciones oficiales de la jornada'));departures.forEach(m=>{
+ const departures=wspOfficial.filter(m=>['BAJA','DESCENSO'].includes(m.movimiento));
+ const departing=new Set(departures.map(m=>wspKey(m.id)));
+ const officialIds=new Set(live.players.map(p=>wspKey(p[2])));
+ const reserves=catalog().filter(p=>p[2]&&!officialIds.has(wspKey(p[2]))&&!departing.has(wspKey(p[2]))).sort(wspSort);
+ if(departures.length){rep.append(el('h3','Sustituciones oficiales de la jornada'));
+ rep.append(el('p','Reservas por puntos M, desempate P y H. Si la salida todavía figura en el cuadro oficial, la elección actualiza la propuesta de cuadro y parejas. Los cambios se guardan mediante la confirmación habitual de Sheets.','muted'));
+ departures.forEach(m=>{
  const line=el('div','','line');line.append(el('span',m.id+' '+(m.movimiento==='BAJA'?'❌':'⏬')+' · '+m.motivo));
- line.append(wspSelect([['','Elegir jugador entrante'],...selected.filter(Boolean).map(id=>[id,id])],wspReplacements.get(m.id)||'',v=>wspReplacements.set(m.id,v)));rep.append(line);
+ const outgoing=live.players.find(p=>wspKey(p[2])===wspKey(m.id))?.[2];
+ const current=wspReplacements.get(m.id)|| (outgoing?promoted.get(outgoing):'')||'';
+ const opts=[['','Elegir reserva por orden'],...reserves.map((p,i)=>[p[2],(i+1)+'. '+p[2]+' · '+wspRank(p)[0].toFixed(2).replace('.',',')+' pts']),...(!outgoing?selected.filter(id=>id&&!departing.has(wspKey(id))&&!reserves.some(p=>p[2]===id)).map(id=>[id,id+' · ya en cuadro']):[])];
+ const sel=wspSelect(opts,current,v=>{
+ if(v&&[...wspReplacements.entries()].some(([k,x])=>k!==m.id&&x===v)){alert('Este jugador ya sustituye a otra salida.');sel.value=current;return;}
+ if(outgoing&&v&&!topReserves().some(p=>p[2]===v)){alert('El guardado oficial permite los cinco primeros reservas. Selecciona uno de ellos para modificar el cuadro.');sel.value=current;return;}
+ if(!outgoing&&v&&!selected.includes(v)){alert('La salida ya no figura en cuadro. Para incorporar un nuevo reserva, libera primero la plaza correspondiente en el configurador de cuadro.');sel.value=current;return;}
+ if(v)wspReplacements.set(m.id,v);else wspReplacements.delete(m.id);
+ wsp('wspOutput').value='';
+ if(outgoing){excluded.add(outgoing);if(v)promoted.set(outgoing,v);else promoted.delete(outgoing);rebuild();}else wspRefresh();
+ });
+ for(const o of sel.options)if(o.value&&([...wspReplacements.entries()].some(([k,v])=>k!==m.id&&v===o.value)||[...promoted.entries()].some(([k,v])=>k!==outgoing&&v===o.value&&o.value!==current)))o.disabled=true;
+ line.append(sel);rep.append(line);
  });}else rep.textContent='Sin salidas oficiales del cuadro registradas.';
  const seen=new Set(selected.filter(Boolean).map(wspKey));
  const past=new Set((data?.groups||[]).filter(g=>g.type==='satelite').flatMap(g=>(g.players||[]).map(p=>wspKey(p.name)).filter(Boolean)));
@@ -202,10 +219,12 @@ function wspBuild(){
  const spec=wspSeason(live.target),dt=wspDate(wsp('wspFecha').value||live.date),event=wspEvent(spec.n),day=wspDay(dt),e={OTOÑO:'🍂',INVIERNO:'❄️',PRIMAVERA:'🍃',VERANO:'☀️'}[spec.season]||'🎾';
  const official=new Map(wspOfficial.map(x=>[wspKey(x.id),x]));
  const roster=selected.filter(Boolean),errors=[];
- if(roster.length!==12||new Set(roster.map(wspKey)).size!==12)errors.push('El cuadro no tiene exactamente 12 jugadores diferentes.');
+ if(roster.length!==12||new Set(roster.map(wspKey)).size!==12)throw Error('El cuadro no tiene exactamente 12 jugadores diferentes. Completa las sustituciones.');
  const lines=[`*CONVOCATORIA JORNADA ${wspEmoji(spec.n)} ${spec.season} ${e} ${spec.year}*`,'_🍂❄️ 🍃☀️🎾LIGA FOUR SEASONS PÁDEL🎾🍂❄️🍃☀️_','🌐WWW.FOURSEASONSPADEL.ES - *WEB OFICIAL* _obligatorio su uso y consulta_','⚠️Si alguien no puede que lo diga con tiempo, por favor⚠️',`🗓️ ${day} *${dt}*`,`📊 Trimestre ${{OTOÑO:1,INVIERNO:2,PRIMAVERA:3,VERANO:4}[spec.season]||'?'} de 4: ${e}${spec.season}${e}`,`🎟️ Jornada ${wspEmoji(spec.n)} de 10${event?'. _*'+event+'*_':''}`,'🕘 21:00h _(ya cambiados y en pista)_','📍 HIT PADEL INDOOR *COSLADA*',`*CUADRO* ${roster.length} plazas. Pistas 1️⃣2️⃣y3️⃣. 120'`,'💸 *12,5€* incluye bolas, premios y montadito.'];
  const assigned=[...wspReplacements.values()].filter(Boolean);
  if(new Set(assigned).size!==assigned.length)throw Error('Un mismo jugador sustituye a dos salidas.');
+ if(assigned.some(id=>!roster.includes(id)))throw Error('Hay un sustituto que ya no figura en el cuadro propuesto. Revisa las sustituciones.');
+ if(wspOfficial.some(m=>['BAJA','DESCENSO'].includes(m.movimiento)&&roster.some(id=>wspKey(id)===wspKey(m.id))))throw Error('Todavía hay una baja o descenso en el cuadro. Elige su sustituto.');
  roster.forEach(id=>{let state=wspState(id),m=official.get(wspKey(id)),movement=state.movement||m?.movimiento||'';let status={si:'👍🏻',no:'❌','?':'❓'}[state.confirmation]||'❓';let mark={ASCENSO:'⏫',DESCENSO:'⏬',BAJA:'❌',OTRO:'⚠️'}[movement]||'';
  const out=wspOfficial.find(x=>wspReplacements.get(x.id)===id&&['BAJA','DESCENSO'].includes(x.movimiento));
  lines.push((out?out.id+(out.movimiento==='BAJA'?'❌':'⏬')+'⏫':'')+id+status+(out?'':mark)+(movement&&(!wspSourceOK||!m||m.movimiento!==movement)?' (provisional)':''));
