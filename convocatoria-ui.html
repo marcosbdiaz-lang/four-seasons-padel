@@ -147,7 +147,7 @@ function wspEvent(n){const mode=wsp('wspTipo').value;const v=mode==='auto'?(n===
 function wspEmoji(n){return String(n).replace(/[0-9]/g,x=>x+'️⃣')}
 function wspParseConfirmed(id,group){
  const matches=(data?.groups||[]).filter(g=>g.type===group).flatMap(g=>g.players||[]).filter(p=>norm(p.name)===norm(id));
- if(!matches.length)return '?';let p=matches[0];return p.status==='confirmado'?'👍🏻':p.status==='baja'?'❌':'❓';
+ if(!matches.length)return '?';let p=matches[0];return p.status==='inscrito'?'si':p.status==='baja'?'no':'?';
 }
 function wspLoadMovements(){
  if(!token||!live)return;
