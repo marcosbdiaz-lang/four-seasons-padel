@@ -44,7 +44,7 @@ function catalog(){return live.catalog||live.players.map(p=>[...p,0])}
 let excluded=new Set(), promoted=new Map();
 const num=v=>v==null||v===''?Infinity:Number(String(v).replace(',','.'));
 function topReserves(){const official=new Set(live.players.map(p=>p[2]));return catalog().filter(p=>!official.has(p[2])).sort((a,b)=>(num(b[8])-num(a[8]))||(num(b[9])-num(a[9]))||(num(a[3])-num(b[3]))).slice(0,5)}
-function rebuild(){invalidate();const active=new Set(live.players.map(p=>p[2]).filter(id=>!excluded.has(id)));for(const id of promoted.values())if(id)active.add(id);selected=catalog().map(p=>p[2]).filter(id=>active.has(id));for(const id of active)if(!selected.includes(id))selected.push(id);while(selected.length<12)selected.push('');generatePairs();renderSelection();renderPairs()}
+function rebuild(){invalidate();const active=new Set(live.players.map(p=>p[2]).filter(id=>!excluded.has(id)));for(const id of promoted.values())if(id)active.add(id);selected=catalog().map(p=>p[2]).filter(id=>active.has(id));for(const id of active)if(!selected.includes(id))selected.push(id);while(selected.length<12)selected.push('');generatePairs();renderSelection();renderPairs();if(document.getElementById('wspCuadro'))wspRefresh()}
 function applyExplicitSubstitutions(){
  const changes=data.substitutions||[];data.substitutionMessages=[];
  if(!changes.length)return;
@@ -197,10 +197,10 @@ function wspBuild(){
  if(roster.length!==12||new Set(roster.map(wspKey)).size!==12)errors.push('El cuadro no tiene exactamente 12 jugadores diferentes.');
  const lines=[`*CONVOCATORIA JORNADA ${wspEmoji(spec.n)} ${spec.season} ${e} ${spec.year}*`,'_🍂❄️ 🍃☀️🎾LIGA FOUR SEASONS PÁDEL🎾🍂❄️🍃☀️_','🌐WWW.FOURSEASONSPADEL.ES - *WEB OFICIAL* _obligatorio su uso y consulta_','⚠️Si alguien no puede que lo diga con tiempo, por favor⚠️',`🗓️ ${day} *${dt}*`,`📊 Trimestre ${{OTOÑO:1,INVIERNO:2,PRIMAVERA:3,VERANO:4}[spec.season]||'?'} de 4: ${e}${spec.season}${e}`,`🎟️ Jornada ${wspEmoji(spec.n)} de 10${event?'. _*'+event+'*_':''}`,'🕘 21:00h _(ya cambiados y en pista)_','📍 HIT PADEL INDOOR *COSLADA*',`*CUADRO* ${roster.length} plazas. Pistas 1️⃣2️⃣y3️⃣. 120'`,'💸 *12,5€* incluye bolas, premios y montadito.'];
  roster.forEach(id=>{let state=wspState(id),m=official.get(wspKey(id)),movement=state.movement||m?.movimiento||'',reason=state.reason||m?.motivo||'';let status={si:'👍🏻',no:'❌','?':'❓'}[state.confirmation]||'❓';let mark={ASCENSO:'⏫',DESCENSO:'⏬',BAJA:'❌',OTRO:'⚠️'}[movement]||'';lines.push(id+status+mark+(movement&&(!wspSourceOK||!m||m.movimiento!==movement)?' (provisional)':''));});
- const moves=wspOfficial.filter(m=>!roster.some(x=>wspKey(x)===wspKey(m.id)));
+ const moves=wspOfficial;
  if(moves.length){lines.push('','*MOVIMIENTOS OFICIALES DE CUADRO*');moves.forEach(m=>lines.push(`${m.id}: ${m.movimiento} · ${m.motivo}`));}
  const manual=roster.filter(id=>{let s=wspState(id),m=official.get(wspKey(id));return s.movement&&(!m||m.movimiento!==s.movement)});
- if(manual.length)lines.push('⚠️ Movimientos provisionales pendientes de reflejar/confirmar en Sheets: '+manual.join(', '));
+ if(manual.length){lines.push('⚠️ *MOVIMIENTOS PROVISIONALES*');manual.forEach(id=>{let s=wspState(id);lines.push(id+': '+s.movement+(s.reason?' · '+s.reason:''))})}
  lines.push('-----------------------------------------------------------------------------','ACCESO A CUADRO⏫','*_Pistas satélite_* 📡 16 plazas. 4 pistas. 90’','💸 *9,75€* incluye bolas y montadito.',`*HORARIOS DISPONIBLES* ${day} *${dt}*`,'⚠️Marcar horario de preferencia al confirmar⚠️','⚠️Las asignaciones de whatsapp no son vinculantes, solo web⚠️');
  const sat=catalog().filter(p=>p[2]&&!roster.some(id=>wspKey(id)===wspKey(p[2]))&&wspState(p[2]).include).sort(wspSort);
  const courtLabels={'1':'🛰️SATÉLITE PISTA 1️⃣ 19.30H','2':'🌒SATÉLITE PISTA 2️⃣ 19.30H','4':'🚀SATÉLITE PISTA 4️⃣ 21.30H','6':'🪨SATÉLITE PISTA 6️⃣ 22H'};
