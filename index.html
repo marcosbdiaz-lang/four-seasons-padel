@@ -3451,6 +3451,7 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
 <style id="fsRelegationStyleV5">
 #rankingList .fsRelegationV5{display:inline-flex;align-items:center;max-width:100%;white-space:normal;padding:6px 9px;border-radius:7px;border:1px solid #b88b35;background:#30261a;color:#ffdb85;font-size:11px;font-weight:850;line-height:1.3}
 #rankingList .fsRelegationV5.ascenso{border-color:#49b879;background:#183c2b;color:#a6f2c5}
+#rankingList .fsRelegationV5.baja{border-color:#9299a3;background:#292d34;color:#d4d8df}
 #rankingList .fsRelegationV5.final{border-color:#e76b6b;background:#431e23;color:#ffb6b6}
 </style>
 <style>
@@ -6886,32 +6887,21 @@ let fsMovimientosPeticion225=null;
 let fsMovimientosFecha225=0;
 const fsId224=p=>String(p?.jugador||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const fsPlaza224=p=>String(p?.enCuadro||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()==='si';
-function fsCargarMovimientos224(){
-  const hoja=activeData?.hoja;
-  if(!hoja)return Promise.resolve();
-  if(fsMovimientos224?.hoja===hoja && Date.now()-fsMovimientosFecha225<30000)return Promise.resolve();
-  if(fsMovimientosPeticion225?.hoja===hoja)return fsMovimientosPeticion225.promise;
-  if(fsMovimientos224?.hoja!==hoja)fsMovimientos224=null;
-  fsMovimientosPendiente225=true;fsMovimientosError224=false;
-  const ticket={hoja};fsMovimientosPeticion225=ticket;
-  ticket.promise=(async()=>{
-    try{
-      const u=new URL(API_URL);u.searchParams.set('accion','movimientosCuadroV224');u.searchParams.set('_',Date.now());
-      const r=await fetchWithTimeout(u.toString(),{cache:'no-store'},30000), d=await r.json();
-      if(!r.ok||!d.ok||d.hoja!==hoja)throw Error(d.error||'La jornada de avisos no coincide');
-      if(activeData?.hoja!==hoja||fsMovimientosPeticion225!==ticket)return;
-      fsMovimientos224=d;fsMovimientosFecha225=Date.now();
-    }catch(e){if(fsMovimientosPeticion225===ticket){fsMovimientosError224=true;console.warn('[4SP avisos]',e.message);}}
-    finally{if(fsMovimientosPeticion225===ticket){fsMovimientosPeticion225=null;fsMovimientosPendiente225=false;if(classificationCuadroOnly&&rankingLoaded&&activeData?.hoja===hoja)renderRanking();}}
-  })();return ticket.promise;
+// V226 · avisos en el mismo payload que la clasificación; sin petición extra.
+let fsRankingFecha226=0;
+function fsAplicarMovimientos226(d){
+  const m=d?.movimientosCuadro;
+  fsMovimientos224=m?.ok && m.hoja===activeData?.hoja && Array.isArray(m.avisos)?m:null;
+  fsMovimientosError224=!fsMovimientos224;
+  fsMovimientosPendiente225=false;
 }
 function relegationBadgesV5(players){
   const result=new Map();
   if(!classificationCuadroOnly||!fsMovimientos224||fsMovimientos224.hoja!==activeData?.hoja)return result;
-  const labels={riesgo:'⚠️ Riesgo de descenso',desciende:'🔻 DESCIENDE',asciende:'⬆️ ASCIENDE'};
+  const labels={riesgo:'⚠️ Riesgo de descenso',desciende:'🔻 DESCENSO POR RENDIMIENTO',asciende:'⬆️ ASCIENDE',baja:'↘ BAJA DEL CUADRO'};
   for(const a of fsMovimientos224.avisos||[]){
     const p=players.find(x=>fsId224(x)===fsId224({jugador:a.id}));
-    if(p)result.set(p,`<span class="fsRelegationV5 ${a.tipo==='desciende'?'final':a.tipo==='asciende'?'ascenso':''}">${labels[a.tipo]} · J${esc(a.jornada)}${a.tipo==='riesgo'?' · '+esc(a.porcentaje)+'%':''}</span>`);
+    if(p&&labels[a.tipo])result.set(p,(result.get(p)||'')+`<span class="fsRelegationV5 ${a.tipo==='desciende'?'final':a.tipo==='asciende'?'ascenso':a.tipo==='baja'?'baja':''}">${labels[a.tipo]} · J${esc(a.jornada)}${a.tipo==='riesgo'?' · '+esc(a.porcentaje)+'%':''}</span>`);
   }
   return result;
 }
@@ -6926,13 +6916,13 @@ function renderRanking(){
   const relegationV5=relegationBadgesV5(rankingData);
   if(classificationCuadroOnly && fsMovimientos224?.hoja===activeData?.hoja){
     for(const a of fsMovimientos224.avisos||[]){
-      if(!['asciende','desciende'].includes(a.tipo))continue;
+      if(!['asciende','desciende','baja'].includes(a.tipo))continue;
       const p=rankingData.find(x=>fsId224(x)===fsId224({jugador:a.id}))||a.jugador;
-      if(p&&!visibleRanking.some(x=>fsId224(x)===fsId224({jugador:a.id}))){visibleRanking.push(p); if(!rankingData.includes(p))relegationV5.set(p,`<span class="fsRelegationV5 ${a.tipo==='desciende'?'final':'ascenso'}">${a.tipo==='desciende'?'🔻 DESCIENDE':'⬆️ ASCIENDE'} · J${esc(a.jornada)}</span>`);}
+      if(p&&!visibleRanking.some(x=>fsId224(x)===fsId224({jugador:a.id}))){visibleRanking.push(p); if(!rankingData.includes(p))relegationV5.set(p,`<span class="fsRelegationV5 ${a.tipo==='desciende'?'final':a.tipo==='baja'?'baja':'ascenso'}">${a.tipo==='desciende'?'🔻 DESCENSO POR RENDIMIENTO':a.tipo==='baja'?'↘ BAJA DEL CUADRO':'⬆️ ASCIENDE'} · J${esc(a.jornada)}</span>`);}
     }
   }
 
-  statsMeta.textContent=classificationCountLabel()+(classificationCuadroOnly ? (visibleRanking.length>12?` · ${visibleRanking.length} jugadores visibles` : "")+(fsMovimientosPendiente225?" · Actualizando avisos…":fsMovimientosError224?" · Avisos no disponibles (reabre la pestaña para reintentar)":"") : "");
+  statsMeta.textContent=classificationCountLabel()+(classificationCuadroOnly ? (visibleRanking.length>12?` · ${visibleRanking.length} jugadores visibles` : "")+(fsMovimientosPendiente225?" · Actualizando avisos…":fsMovimientosError224?" · Avisos pendientes de sincronización (reabre la pestaña para reintentar)":"") : "");
 
   if(!visibleRanking.length){
     rankingList.innerHTML=`<div class="statsEmpty">${classificationCuadroOnly?"No hay jugadores con plaza en Cuadro.":"Todavía no hay jugadores con puntuación."}</div>`;
@@ -7311,6 +7301,7 @@ async function fetchRankingFromSupabaseV83(){
         : "CLASIFICACION-V3",
     clasificacion,
     estacion:payload?.estacion,
+    movimientosCuadro:payload?.movimientosCuadro,
     supabaseVersion:Number(row.version)||0,
     supabaseUpdatedAt:row.updated_at||null
   };
@@ -7388,8 +7379,7 @@ async function fetchActiveTrimesterFromSupabaseV83(year,season){
 
 
 async function ensureRanking(){
-  if(rankingLoaded){
-    if(classificationCuadroOnly)void fsCargarMovimientos224();
+  if(rankingLoaded && (!classificationCuadroOnly || (fsMovimientos224?.hoja===activeData?.hoja && Date.now()-fsRankingFecha226<30000))){
     renderRanking();
     return;
   }
@@ -7447,7 +7437,8 @@ async function ensureRanking(){
     });
 
     rankingLoaded=true;
-    if(classificationCuadroOnly)void fsCargarMovimientos224();
+    fsRankingFecha226=Date.now();
+    fsAplicarMovimientos226(d);
     renderRanking();
     setLoadMetric("ranking","Clasificación",elapsed,source);
 
@@ -15130,10 +15121,10 @@ function aliasMap(){const map=new Map();function add(name,key){if(!name||!key)re
  return map}
 // Alias comprobado en jugadores_canonicos: nombre corto del cuadro -> ID canonico.
 // No inferir apellidos de forma automatica: evita cruzar fotos entre homonimos.
-const FS_PHOTO_CONFIRMED_ALIASES={'marcos':'marcos bueno','marcos b':'marcos bueno','adri':'adrian lopez','adri l':'adrian lopez','ace':'victor acena','lopez':'david lopez','luismi':'luis miguel palazon','jose':'jose garcia','jose garcia':'jose garcia'};
+const FS_PHOTO_CONFIRMED_ALIASES={'marcos':'marcos bueno','marcos b':'marcos bueno','adri':'adrian lopez','adri l':'adrian lopez','ace':'victor acena','lopez':'david lopez','luismi':'luis miguel palazon','jose':'jose','jose garcia':'jose'};
 function photoIdentityKeyV209(value){
  const key=norm(String(value||"").replace(/^nombre:/,""));
- return key==="santiago segura jr"?"santiago segura gonzalez":key;
+ return key==="santiago segura jr"?"santiago segura gonzalez":key==="jose garcia"?"jose":key;
 }
 function keyFor(name){
  const n=photoIdentityKeyV209(strip(name));
@@ -15182,7 +15173,7 @@ function avatar(name,variant,canonicalKey){
   return btn;
 }
 function refreshImages(){document.querySelectorAll('.fs151-photo[data-fs-name]').forEach(b=>{const name=b.dataset.fsName,{key,url}=resolvePhotoV209(name,b.dataset.fsCanonical);const img=b.querySelector('img');if(!img)return;if(b.dataset.fsKey!==key||b.dataset.fsUrl!==String(url||'')){b.dataset.fsKey=key;b.dataset.fsUrl=url||'';b.dataset.fsMissing=url?'0':'1';b.title=url?'Ampliar fotografía de '+name:message;img.src=url||LOGO}})}
-function ranking(){document.querySelectorAll('#rankingList .rankRow,#reserveRankingList .rankRow').forEach(row=>{if(row.dataset.fs151Done)return;const el=row.querySelector('.rankName strong');if(!el)return;const b=avatar(el.textContent.trim(),'ranking');const target=row.querySelector('.rankName');row.insertBefore(b,target);row.classList.add('fs151-rank-ready');row.dataset.fs151Done='1'})}
+function ranking(){document.querySelectorAll('#rankingList .rankRow,#reserveRankingList .rankRow').forEach(row=>{if(row.dataset.fs151Done)return;const el=row.querySelector('.rankName strong');if(!el)return;const alias=row.querySelector('.rankAliasId')?.textContent.trim();const b=avatar(el.textContent.trim(),'ranking',norm(alias)==='jose'?'jose':undefined);const target=row.querySelector('.rankName');row.insertBefore(b,target);row.classList.add('fs151-rank-ready');row.dataset.fs151Done='1'})}
 function matches(){document.querySelectorAll('#grid .game .pair,#satGrid .satGame .pair,#satGrid .extraContent .pair,#satGrid .fdtGameV136 .pair,#extraGridV181 .fdtGameV136 .pair').forEach(el=>{if(el.dataset.fs151Done)return;const sat=el.closest('#satGrid .satGame');const exact=sat?(el.classList.contains('pair-side-a')?sat.dataset.fs172SourceA:el.classList.contains('pair-side-b')?sat.dataset.fs172SourceB:null):null;let text=(exact??el.textContent).trim();if(!text)return;const parts=text.split(/\s*[-–]\s*|\s*\/\s*|\s*\+\s*/).map(x=>x.trim()).filter(Boolean);if(parts.length<1||parts.length>2)return;el.replaceChildren();parts.forEach((name,i)=>{let wrap=document.createElement('span');wrap.className='fs151-match-player';const nm=document.createElement('span');nm.className='fs151-player-name';nm.textContent=name;nm.title=name;wrap.append(avatar(name,'match'),nm);el.append(wrap)});el.classList.add('fs151-done');el.dataset.fs151Done='1'})}
 function fs172_checkSatellitePairs(){
  document.querySelectorAll('#satGrid .satGame[data-fs172-source-a]').forEach(game=>{
