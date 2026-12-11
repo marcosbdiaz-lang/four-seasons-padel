@@ -193,7 +193,7 @@ function wspRefresh(){
  const past=new Set((data?.groups||[]).filter(g=>g.type==='satelite').flatMap(g=>(g.players||[]).map(p=>wspKey(p.name)).filter(Boolean)));
  wspTableHead(wsp('wspCuadro'),['Orden','Jugador','Confirmación','Movimiento','Motivo / observación']);
  selected.filter(Boolean).forEach((id,i)=>{
-   let state=wspState(id),m=official.get(wspKey(id));if(!state._initCuadro){state.confirmation=wspParseConfirmed(id,'cuadro');state._initCuadro=true}
+   let state=wspState(id),m=official.get(wspKey(id));if(!state._initCuadro){const hasExplicit=(data?.groups||[]).filter(g=>g.type==='cuadro').some(g=>(g.players||[]).some(p=>norm(p.name)===norm(id)));state.confirmation=hasExplicit?wspParseConfirmed(id,'cuadro'):'si';state._initCuadro=true}
    let tr=document.createElement('tr');if(m)tr.classList.add('warn');
    let conf=wspSelect([['?','❓ Pendiente'],['si','👍🏻 Sí'],['no','❌ No']],state.confirmation,(v)=>{state.confirmation=v});
    let mov=wspSelect([['','—'],['ASCENSO','⏫ Ascenso'],['DESCENSO','⏬ Descenso'],['BAJA','❌ Baja'],['OTRO','Otro']],state.movement||m?.movimiento||'',v=>{state.movement=v});
