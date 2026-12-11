@@ -4256,12 +4256,12 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
           <input id="newPlayerFirstName" name="nombre" type="text" maxlength="40" autocomplete="given-name" required placeholder="Ej. Nacho">
         </div>
         <div class="playerField">
-          <label for="newPlayerLastName">APELLIDO</label>
+          <label for="newPlayerLastName">PRIMER APELLIDO (SOLO UNO)</label>
           <input id="newPlayerLastName" name="apellido" type="text" maxlength="55" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+" title="Escribe un solo apellido, sin espacios ni números" autocomplete="family-name" required placeholder="Ej. Miró">
         </div>
         <div class="playerField wide">
           <label for="newPlayerAlias">ID / APODO</label>
-          <input id="newPlayerAlias" name="id" type="text" maxlength="35" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+( [A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*" title="Solo letras y espacios; por ejemplo: Don Vito" required placeholder="Ej. Nacho">
+          <input id="newPlayerAlias" name="id" type="text" maxlength="35" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+( [A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*" title="Solo letras y espacios; por ejemplo: Don Vito" required placeholder="Ej. Don Vito">
         </div>
         <div class="playerField">
           <label for="newPlayerHand">MANO</label>
@@ -13508,10 +13508,10 @@ async function lanzarSincronizacionAltaEnSegundoPlano(token,jugador,id){
 async function enviarNuevaFicha(e){
   e.preventDefault();
 
-  const nombre=titleCaseFicha(newPlayerFirstName.value);
-  const apellido=titleCaseFicha(newPlayerLastName.value);
+  const nombre=titleCaseFicha(newPlayerFirstName.value.normalize("NFC"));
+  const apellido=newPlayerLastName.value.normalize("NFC").trim();
   const jugador=normalizarTextoFicha(`${nombre} ${apellido}`);
-  const id=aliasCaseFicha(newPlayerAlias.value);
+  const id=newPlayerAlias.value.normalize("NFC").trim();
   const mano=newPlayerHand.value;
   const pista=newPlayerSide.value;
   const forzado=newPlayerForced.value;
@@ -13525,9 +13525,14 @@ async function enviarNuevaFicha(e){
     return;
   }
 
-  // V223 · Validación de identidad antes de enviar la prealta.
+  // V228 · Validación de identidad antes de enviar la prealta.
   const soloLetras=/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+$/u;
   const apodoLetras=/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+(?: [A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*$/u;
+  if(!apodoLetras.test(nombre)){
+    setFichaStatus(newPlayerFormStatus,"❌ El nombre solo admite letras y espacios.","error");
+    newPlayerFirstName.focus();
+    return;
+  }
   if(!soloLetras.test(apellido)){
     setFichaStatus(newPlayerFormStatus,"❌ Introduce un solo apellido, únicamente con letras y sin espacios.","error");
     newPlayerLastName.focus();
@@ -13562,6 +13567,7 @@ async function enviarNuevaFicha(e){
       accion:"altaJugadorNuevoPrealtaV67",
       authToken:newPlayerAuthToken,
       jugador,
+      nombre,
       apellido,
       id,
       mano,
