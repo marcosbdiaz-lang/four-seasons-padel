@@ -358,7 +358,7 @@ async function cv21LoadTreasury(){
    const detail=p.target+' · '+p.date+'\n'+p.treasury+' · columna '+p.column+'\nJugadores: '+p.players+' · fórmulas nuevas: '+p.toWrite+' · ya cargadas: '+p.already;
    if(!confirm('PREVISUALIZACIÓN\n\n'+detail+'\n\nSolo se modificará COSTE JORNADA. No se tocarán recargas ni pagos. ¿Confirmas?')){b.disabled=false;s.textContent='Carga cancelada. No se ha escrito nada.';return;}
    s.textContent='Escribiendo fórmulas y verificando…';
-   rpc('CV21_CARGAR_COSTE',[token,{target:p.target,treasury:p.treasury,column:p.column,date:p.date,toWrite:p.toWrite}],r=>{
+   rpc('CV21_CARGAR_COSTE',[token,{target:p.target,treasury:p.treasury,column:p.column,date:p.date,toWrite:p.toWrite,digest:p.digest}],r=>{
      b.disabled=false;s.textContent=r.message+' · '+r.target+' · '+r.column+(r.backup?' · Respaldo: '+r.backup:'');
    },e=>{b.disabled=false;s.textContent='Error: '+(e.message||e)});
  },e=>{b.disabled=false;s.textContent='Error: '+(e.message||e)});
