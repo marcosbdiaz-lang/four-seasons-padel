@@ -390,7 +390,7 @@ function cv22BuildReminder(){
   '⚠️ www.fourseasonspadel.es ⚠️ OBLIGATORIO SU USO Y CONSULTA',
   'WEB OFICIAL DE LA LIGA'
  ];
- $('cv22Output').value=lines.join('\\n');
+ $('cv22Output').value=lines.join('\n');
  $('cv22Status').textContent='Recordatorio completo generado para '+day+' '+dt+'. Las tres pistas se incluyen siempre, independientemente de las asignaciones individuales.';
 }
 $('cv22Generate').onclick=()=>{try{cv22BuildReminder()}catch(e){$('cv22Status').textContent=e.message||String(e)}};
