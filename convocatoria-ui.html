@@ -375,11 +375,24 @@ $('cv21Load').onclick=cv21LoadTreasury;
 function cv22BuildReminder(){
  if(!live)throw Error('Conecta primero con la jornada abierta de Sheets.');
  const dt=wspDate(wsp('wspFecha').value||live.date),day=wspDay(dt);
- const lines=[
-  'Recordatorio para este '+day+' '+dt,
-  '✅SATÉLITE 🛰️ PISTA 1️⃣ A LAS 19.30H ✅',
-  '✅SATÉLITE 📡 PISTA 2️⃣ A LAS 19.30H ✅',
-  '✅SATÉLITE 🌕 PISTA 4️⃣ A LAS 21.30H ✅',
+ const courtInfo={
+  '1':{emoji:'🛰️',time:'19.30H'},
+  '2':{emoji:'📡',time:'19.30H'},
+  '4':{emoji:'🌕',time:'21.30H'},
+  '6':{emoji:'🚀',time:'22H'}
+ };
+ const selectedSat=catalog().filter(p=>{
+  if(!p[2])return false;
+  const s=wspState(p[2]);
+  return s.include&&s.confirmation!=='no'&&s.court&&courtInfo[String(s.court)];
+ });
+ const courts=[...new Set(selectedSat.map(p=>String(wspState(p[2]).court)))].sort((a,b)=>Number(a)-Number(b));
+ const lines=['Recordatorio para este '+day+' '+dt];
+ courts.forEach(court=>{
+  const info=courtInfo[court];
+  lines.push('✅SATÉLITE '+info.emoji+' PISTA '+wspEmoji(court)+' A LAS '+info.time+' ✅');
+ });
+ lines.push(
   '📊 OBLIGATORIO APUNTAR LOS RESULTADOS, INFLUYEN EN LOS PUNTOS',
   '🎾Punto de oro en todos los 40-40',
   '💀 Tie Break en el 5-5 ⚠️⚠️OJO⚠️⚠️',
@@ -389,9 +402,9 @@ function cv22BuildReminder(){
   '',
   '⚠️ www.fourseasonspadel.es ⚠️ OBLIGATORIO SU USO Y CONSULTA',
   'WEB OFICIAL DE LA LIGA'
- ];
- $('cv22Output').value=lines.join('\n');
- $('cv22Status').textContent='Recordatorio completo generado para '+day+' '+dt+'. Las tres pistas se incluyen siempre, independientemente de las asignaciones individuales.';
+ );
+ $('cv22Output').value=lines.join('\\n');
+ $('cv22Status').textContent='Recordatorio generado desde la convocatoria configurada en '+live.target+'. '+courts.length+' pistas con jugadores convocados.';
 }
 $('cv22Generate').onclick=()=>{try{cv22BuildReminder()}catch(e){$('cv22Status').textContent=e.message||String(e)}};
 $('cv22Copy').onclick=()=>{const v=$('cv22Output').value;if(!v){$('cv22Status').textContent='Genera primero el recordatorio.';return;}navigator.clipboard?.writeText(v).then(()=>$('cv22Status').textContent='Recordatorio copiado.',()=>{$('cv22Output').select();document.execCommand('copy');$('cv22Status').textContent='Recordatorio copiado.';});};
