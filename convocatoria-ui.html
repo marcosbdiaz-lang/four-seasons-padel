@@ -375,26 +375,23 @@ $('cv21Load').onclick=cv21LoadTreasury;
 function cv22BuildReminder(){
  if(!live)throw Error('Conecta primero con la jornada abierta de Sheets.');
  const dt=wspDate(wsp('wspFecha').value||live.date),day=wspDay(dt);
- const groups=[
-  {court:'1',label:'✅SATÉLITE 🛰️ PISTA 1️⃣ A LAS 19.30H ✅'},
-  {court:'2',label:'✅SATÉLITE 📡 PISTA 2️⃣ A LAS 19.30H ✅'},
-  {court:'4',label:'✅SATÉLITE 🌕 PISTA 4️⃣ A LAS 21.30H ✅'},
-  {court:'6',label:'✅SATÉLITE 🚀 PISTA 6️⃣ A LAS 22H ✅'}
+ const lines=[
+  'Recordatorio para este '+day+' '+dt,
+  '✅SATÉLITE 🛰️ PISTA 1️⃣ A LAS 19.30H ✅',
+  '✅SATÉLITE 📡 PISTA 2️⃣ A LAS 19.30H ✅',
+  '✅SATÉLITE 🌕 PISTA 4️⃣ A LAS 21.30H ✅',
+  '📊 OBLIGATORIO APUNTAR LOS RESULTADOS, INFLUYEN EN LOS PUNTOS',
+  '🎾Punto de oro en todos los 40-40',
+  '💀 Tie Break en el 5-5 ⚠️⚠️OJO⚠️⚠️',
+  '⚔️ PARTIDO 4: SI DA TIEMPO SE REPETIRÁ EL QUE HAYA ESTADO MÁS IGUALADO, SI NO HAY ACUEDO, A SORTEO - (el partido 4 también cuenta para los puntos!!)',
+  '',
+  'ENLACE PARA GUARDAR RESULTADOS IN SITU - USADLO POR FAVOR (OBLIGATORIO)',
+  '',
+  '⚠️ www.fourseasonspadel.es ⚠️ OBLIGATORIO SU USO Y CONSULTA',
+  'WEB OFICIAL DE LA LIGA'
  ];
- const assigned=groups.filter(g=>catalog().some(p=>{
-   if(!p[2])return false;const s=wspState(p[2]);return s.include&&String(s.court)===g.court&&s.confirmation!=='no';
- }));
- const lines=['Recordatorio para este '+day+' '+dt,...assigned.map(g=>g.label),
- '📊 OBLIGATORIO APUNTAR LOS RESULTADOS, INFLUYEN EN LOS PUNTOS',
- '🎾 Punto de oro en todos los 40-40',
- '💀 Tie Break en el 5-5 ⚠️⚠️OJO⚠️⚠️',
- '⚔️ PARTIDO 4: SI DA TIEMPO SE REPETIRÁ EL QUE HAYA ESTADO MÁS IGUALADO, SI NO HAY ACUERDO, A SORTEO - (¡EL PARTIDO 4 TAMBIÉN CUENTA PARA LOS PUNTOS!)',
- '',
- 'ENLACE PARA GUARDAR RESULTADOS IN SITU - USADLO POR FAVOR (OBLIGATORIO)',
- '⚠️ www.fourseasonspadel.es ⚠️ OBLIGATORIO SU USO Y CONSULTA',
- 'WEB OFICIAL DE LA LIGA'];
- $('cv22Output').value=lines.join('\n');
- $('cv22Status').textContent=assigned.length?'Recordatorio generado con '+assigned.length+' pistas asignadas.':'No hay pistas asignadas a jugadores convocados; he generado el recordatorio sin líneas de satélite.';
+ $('cv22Output').value=lines.join('\\n');
+ $('cv22Status').textContent='Recordatorio completo generado para '+day+' '+dt+'. Las tres pistas se incluyen siempre, independientemente de las asignaciones individuales.';
 }
 $('cv22Generate').onclick=()=>{try{cv22BuildReminder()}catch(e){$('cv22Status').textContent=e.message||String(e)}};
 $('cv22Copy').onclick=()=>{const v=$('cv22Output').value;if(!v){$('cv22Status').textContent='Genera primero el recordatorio.';return;}navigator.clipboard?.writeText(v).then(()=>$('cv22Status').textContent='Recordatorio copiado.',()=>{$('cv22Output').select();document.execCommand('copy');$('cv22Status').textContent='Recordatorio copiado.';});};
