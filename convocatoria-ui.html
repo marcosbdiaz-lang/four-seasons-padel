@@ -160,22 +160,30 @@ function wspParseConfirmed(id,group){
  const matches=(data?.groups||[]).filter(g=>g.type===group).flatMap(g=>g.players||[]).filter(p=>norm(p.name)===norm(id));
  if(!matches.length)return '?';let p=matches[0];return p.status==='inscrito'?'si':p.status==='baja'?'no':'?';
 }
+// V25: jornada que se convoca. Pasado el partido, el servidor devuelve la siguiente del calendario.
+let wspConv=null,wspConvReady=false;
+const wspTarget=()=>wspConv&&wspConv.base===live.target?wspConv:{target:live.target||'',date:live.date};
 function wspLoadMovements(){
  if(!token||!live)return;
- wsp('wspOficial').textContent='Consultando MOVIMIENTOS CUADRO…';
+ wspConvReady=false;wsp('wspOficial').textContent='Consultando MOVIMIENTOS CUADRO…';
  rpc('CV6_MOVIMIENTOS_WHATSAPP',[token],v=>{
-   wspOfficial=Array.isArray(v.movimientos)?v.movimientos:[];
-   wspSourceOK=!!v.ok&&v.target===live.target;wspSourceTarget=v.target||'';
-   wsp('wspOficial').textContent=wspSourceOK?(wspOfficial.length?wspOfficial.map(m=>m.id+' · '+m.movimiento+' · '+m.motivo).join(' | '):'Sin movimientos registrados para '+v.target):'La jornada no coincide con Sheets; no se validan movimientos.';
+   const c=v.convocatoria;wspConvReady=true;
+   wspConv=v.target===live.target&&c?.advanced?{base:live.target,target:c.target,date:c.date,final:c.final}:null;
    wspRefresh();
- },e=>{wspSourceOK=false;wspOfficial=[];wsp('wspOficial').textContent='Sin lectura de movimientos: '+(e.message||e)+'. No se marcarán movimientos como oficiales.';wspRefresh()});
+   wspOfficial=Array.isArray(v.movimientos)?v.movimientos:[];
+   wspSourceOK=!!v.ok&&v.target===live.target;wspSourceTarget=wspTarget().target;
+   wsp('wspOficial').textContent=wspSourceOK?(wspOfficial.length?wspOfficial.map(m=>m.id+' · '+m.movimiento+' · '+m.motivo).join(' | '):'Sin movimientos registrados para '+wspTarget().target):'La jornada no coincide con Sheets; no se validan movimientos.';
+   if(c?.notice)wsp('wspOficial').textContent+=' ⚠️ '+c.notice;
+   wspRefresh();
+   if(wspConv?.final&&wsp('wspTipo').value==='auto'){wsp('wspTipo').value='final';cv18Mode();}
+ },e=>{wspConvReady=true;wspSourceOK=false;wspOfficial=[];wsp('wspOficial').textContent='Sin lectura de movimientos: '+(e.message||e)+'. No se marcarán movimientos como oficiales.';wspRefresh()});
 }
 function wspRefresh(){
  if(!live)return;
- const target=live.target||'';
- if(target!==wspLatestKey){wspTouched.clear();wspReplacements.clear();wspOfficial=[];wspSourceOK=false;cv18FinalData=null;wspLatestKey=target;wsp('wspFecha').value=wspDate(live.date);}
+ const conv=wspTarget(),target=conv.target;
+ if(target!==wspLatestKey){wspTouched.clear();wspReplacements.clear();wspOfficial=[];wspSourceOK=false;cv18FinalData=null;wspLatestKey=target;wsp('wspFecha').value=wspDate(conv.date);wsp('wspOutput').value='';}
  const spec=wspSeason(target);
- wsp('wspJornada').textContent=target+' · '+wspDate(live.date);
+ wsp('wspJornada').textContent=target+' · '+wspDate(conv.date)+(target!==live.target?' · avance automático: '+live.target+' ya se ha jugado':'');
  const official=new Map(wspOfficial.map(x=>[wspKey(x.id),x]));
  const rep=wsp('wspReplacements');rep.replaceChildren();
  const departures=wspOfficial.filter(m=>['BAJA','DESCENSO'].includes(m.movimiento));
@@ -227,7 +235,8 @@ function wspRefresh(){
 }
 function wspBuild(){
  if(!live)throw Error('Conecta el configurador con Sheets.');
- const spec=wspSeason(live.target),dt=wspDate(wsp('wspFecha').value||live.date),event=wspEvent(spec.n),day=wspDay(dt),e={OTOÑO:'🍂',INVIERNO:'❄️',PRIMAVERA:'🍃',VERANO:'☀️'}[spec.season]||'🎾';
+ if(!wspConvReady)throw Error('Comprobando qué jornada toca convocar. Vuelve a pulsar en unos segundos.');
+ const conv=wspTarget(),spec=wspSeason(conv.target),dt=wspDate(wsp('wspFecha').value||conv.date),event=wspEvent(spec.n),day=wspDay(dt),e={OTOÑO:'🍂',INVIERNO:'❄️',PRIMAVERA:'🍃',VERANO:'☀️'}[spec.season]||'🎾';
  const official=new Map(wspOfficial.map(x=>[wspKey(x.id),x]));
  const roster=selected.filter(Boolean),errors=[];
  if(roster.length!==12||new Set(roster.map(wspKey)).size!==12)throw Error('El cuadro no tiene exactamente 12 jugadores diferentes. Completa las sustituciones.');
@@ -257,7 +266,7 @@ function wspBuild(){
  }
  for(const court of ['1','2','4','6'])if(sat.filter(p=>wspState(p[2]).court===court&&wspState(p[2]).confirmation!=='no').length>4)throw Error('Más de cuatro jugadores en pista '+court);
  if(sat.length>16)errors.push('Hay '+sat.length+' convocados para 16 plazas; los no asignados quedan pendientes.');
- if(!wspSourceOK)errors.push('No se han verificado los movimientos oficiales en MOVIMIENTOS CUADRO.');
+ if(!wspSourceOK)errors.push('No se han verificado la jornada ni los movimientos oficiales en Sheets.');
  wsp('wspWarning').textContent=errors.length?'REVISAR: '+errors.join(' · '):'Convocatoria generada · cuadro y satélites listos para revisión.';
  wsp('wspOutput').value=lines.join('\n');
 }
@@ -352,7 +361,7 @@ wsp('cv18Generate').onclick=()=>{try{cv18Generate()}catch(e){wsp('cv18Alert').te
 wsp('cv18Extra').oninput=wsp('cv18Time').onchange=()=>{wsp('wspOutput').value=''};
 
 
-function cv20Confirm(tipo){const msg=$('cv20Status');if(!token||!live){msg.textContent='Conecta primero con la jornada abierta.';return;}const target=live.target;if(!confirm('¿Confirmar los cruces guardados en Sheets de '+tipo+' para '+target+'?'))return;const buttons=[$('cv20Cuadro'),$('cv20Sat')];buttons.forEach(b=>b.disabled=true);msg.textContent='Confirmando en Sheets…';rpc('CV20_CONFIRMAR_CRUCES',[token,target,tipo],v=>{buttons.forEach(b=>b.disabled=false);msg.textContent=v.ok?'✓ '+v.target+' · '+v.cell+' · '+v.value:'No se pudo verificar.'},e=>{buttons.forEach(b=>b.disabled=false);msg.textContent='Error: '+(e.message||e)});}
+function cv20Confirm(tipo){const msg=$('cv20Status');if(!token||!live){msg.textContent='Conecta primero con la jornada abierta.';return;}const target=live.target;if(!confirm('¿Confirmar los cruces guardados en Sheets de '+tipo+' para '+target+'?'))return;const buttons=[$('cv20Cuadro'),$('cv20Sat')];buttons.forEach(b=>b.disabled=true);msg.textContent='Confirmando en Sheets…';rpc('CV20_CONFIRMAR_CRUCES',[token,target,tipo],v=>{buttons.forEach(b=>b.disabled=false);msg.textContent=v.ok?'✓ '+v.target+' · '+v.cell+' · '+v.value+(v.cost?' · '+v.cost:''):'No se pudo verificar.'},e=>{buttons.forEach(b=>b.disabled=false);msg.textContent='Error: '+(e.message||e)});}
 $('cv20Cuadro').onclick=()=>cv20Confirm('cuadro');$('cv20Sat').onclick=()=>cv20Confirm('satelites');
 
 async function cv21LoadTreasury(){
@@ -376,7 +385,7 @@ $('cv21Load').onclick=cv21LoadTreasury;
 
 // V24: las pistas salen de lo guardado en Sheets, no de lo marcado en pantalla.
 function cv22BuildReminder(d){
- const manual=wspDate(d.target===live?.target&&wsp('wspFecha').value||d.date),day=wspDay(manual);
+ const manual=wspDate(d.date),day=wspDay(manual);
  const emojis={'1':'🛰️','2':'📡','4':'🌕','6':'🚀'};
  const saved=d.satellites?d.satellites.filter(s=>s.players.length):[0,1,2,3,4].map(i=>({court:Number((String(d.headers?.[3*i]||'').match(/PISTA\s+(\d+)/i)||[])[1])||null,time:String(d.headers?.[3*i+1]||'').trim()})).filter(s=>s.court);
  const courts=saved.filter(s=>s.court&&s.time).sort((a,b)=>a.court-b.court);
