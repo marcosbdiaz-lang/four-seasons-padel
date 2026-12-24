@@ -4406,6 +4406,7 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
       <a href="https://www.fourseasonspadel.es/convocatoria" target="_blank" rel="noopener noreferrer">CONVOCATORIAS</a>
       <a href="https://www.fourseasonspadel.es/fotos" target="_blank" rel="noopener noreferrer">FOTOS</a>
       <button type="button" id="fsNewRoundOpenV216" class="fsNewRoundButtonV216">NUEVA JORNADA</button>
+      <button type="button" id="fsVideosOpenV228" class="fsNewRoundButtonV216">CARGAR VÍDEOS</button>
     </div>
   </nav>
 </footer>
@@ -15829,6 +15830,15 @@ void update();
 function hide(){panel.hidden=true;trigger.setAttribute('aria-expanded','false');trigger.focus()}
 function show(){panel.hidden=false;trigger.setAttribute('aria-expanded','true');close.focus()}
 trigger.addEventListener('click',()=>panel.hidden?show():hide());close.addEventListener('click',hide);panel.addEventListener('click',e=>{if(e.target===panel)hide()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)hide()});
+})();
+</script>
+
+<script id="fs228-videos-js">
+/* V228 · El módulo de vídeos solo se descarga al pulsar el botón. */
+(function(){const b=document.getElementById('fsVideosOpenV228');if(!b)return;let carga=null;
+b.addEventListener('click',()=>{b.disabled=true;
+carga=carga||new Promise((ok,mal)=>{const s=document.createElement('script');s.src='videos_presidente.js?v=228';s.charset='utf-8';s.onload=ok;s.onerror=()=>{s.remove();mal();};document.body.appendChild(s);});
+carga.then(()=>window.FS_VIDEOS_ABRIR_V228()).catch(()=>{carga=null;alert('No se pudo abrir el cargador de vídeos. Vuelve a intentarlo.');}).finally(()=>{b.disabled=false;});});
 })();
 </script>
 
