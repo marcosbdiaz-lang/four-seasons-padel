@@ -142,6 +142,24 @@ const wspSort=(a,b)=>{let x=wspRank(a),y=wspRank(b);return y[0]-x[0]||y[1]-x[1]|
 const wspFind=id=>catalog().find(p=>norm(p[2])===norm(id));
 const wspKey=id=>norm(id);
 const wspState=id=>{let k=wspKey(id);if(!wspTouched.has(k))wspTouched.set(k,{include:false,court:'',confirmation:'?',up:'no',movement:'',reason:''});return wspTouched.get(k)};
+// V26: bajas del cuadro y satélites que suben, emparejados por orden de marcado.
+let wspSeq=0;
+const wspIsOut=s=>s.confirmation==='no'||s.movement==='BAJA';
+const wspMarkOut=s=>{s.outSeq=wspIsOut(s)?s.outSeq||++wspSeq:0};
+const wspMarkUp=s=>{s.upSeq=s.up==='si'?s.upSeq||++wspSeq:0};
+function wspPromotions(roster){
+ const inRoster=new Set(roster.map(wspKey)),warnings=[];
+ const outs=roster.filter(id=>wspIsOut(wspState(id))).sort((a,b)=>(wspState(a).outSeq||0)-(wspState(b).outSeq||0));
+ const marked=catalog().filter(p=>p[2]&&!inRoster.has(wspKey(p[2]))&&wspState(p[2]).up==='si').map(p=>p[2]).sort((a,b)=>(wspState(a).upSeq||0)-(wspState(b).upSeq||0));
+ const ups=marked.filter(id=>wspState(id).confirmation!=='no');
+ marked.filter(id=>!ups.includes(id)).forEach(id=>warnings.push(id+' está marcado para subir, pero no puede jugar.'));
+ const pairs=new Map(outs.slice(0,ups.length).map((id,i)=>[id,ups[i]]));
+ outs.slice(ups.length).forEach(id=>warnings.push(id+' es baja y no tiene sustituto.'));
+ ups.slice(outs.length).forEach(id=>warnings.push(id+' está marcado para subir, pero no hay baja que cubrir.'));
+ const top=new Set(topReserves().map(p=>p[2]));
+ [...pairs.values()].filter(id=>!top.has(id)).forEach(id=>warnings.push(id+' no está entre los cinco primeros reservas: Sheets no permitirá guardarlo en el cuadro.'));
+ return {pairs,warnings};
+}
 function wspSelect(values,value,onChange){
  const s=document.createElement('select');
  values.forEach(([val,label])=>{let o=document.createElement('option');o.value=val;o.textContent=label;s.append(o)});
@@ -214,8 +232,8 @@ function wspRefresh(){
  selected.filter(Boolean).forEach((id,i)=>{
    let state=wspState(id),m=official.get(wspKey(id));if(!state._initCuadro){const hasExplicit=(data?.groups||[]).filter(g=>g.type==='cuadro').some(g=>(g.players||[]).some(p=>norm(p.name)===norm(id)));state.confirmation=hasExplicit?wspParseConfirmed(id,'cuadro'):'si';state._initCuadro=true}
    let tr=document.createElement('tr');if(m)tr.classList.add('warn');
-   let conf=wspSelect([['?','❓ Pendiente'],['si','👍🏻 Sí'],['no','❌ No']],state.confirmation,(v)=>{state.confirmation=v});
-   let mov=wspSelect([['','—'],['ASCENSO','⏫ Ascenso'],['DESCENSO','⏬ Descenso'],['BAJA','❌ Baja'],['OTRO','Otro']],state.movement||m?.movimiento||'',v=>{state.movement=v});
+   let conf=wspSelect([['?','❓ Pendiente'],['si','👍🏻 Sí'],['no','❌ No']],state.confirmation,(v)=>{state.confirmation=v;wspMarkOut(state)});
+   let mov=wspSelect([['','—'],['ASCENSO','⏫ Ascenso'],['DESCENSO','⏬ Descenso'],['BAJA','❌ Baja'],['OTRO','Otro']],state.movement||m?.movimiento||'',v=>{state.movement=v;wspMarkOut(state)});
    const reasonValue=state.reason||m?.motivo||'';
    const reasons=[...new Set(['','Rendimiento','Otros motivos',...wspOfficial.map(x=>x.motivo).filter(Boolean),reasonValue])];
    let reason=wspSelect(reasons.map(x=>[x,x||'Sin motivo']),reasonValue,v=>{state.reason=v});
@@ -229,7 +247,7 @@ function wspRefresh(){
    let check=document.createElement('input');check.type='checkbox';check.checked=state.include;check.onchange=()=>{state.include=check.checked};
    let court=wspSelect([['','Sin asignar'],['1','Pista 1 · 19:30'],['2','Pista 2 · 19:30'],['4','Pista 4 · 21:30'],['6','Pista 6 · 22:00']],state.court,v=>state.court=v);
    let conf=wspSelect([['?','❓ Pendiente'],['si','👍🏻 Sí'],['no','❌ No']],state.confirmation,v=>state.confirmation=v);
-   let up=wspSelect([['no','No'],['si','⏫ Sí'],['pendiente','Por decidir']],state.up,v=>state.up=v);
+   let up=wspSelect([['no','No'],['si','⏫ Sí'],['pendiente','Por decidir']],state.up,v=>{state.up=v;wspMarkUp(state)});
    let tr=document.createElement('tr');tr.append(wspCell(i+1),wspCell(id),wspCell(check),wspCell(court),wspCell(conf),wspCell(up));wsp('wspSatelites').append(tr);
  });
 }
@@ -245,18 +263,19 @@ function wspBuild(){
  if(new Set(assigned).size!==assigned.length)throw Error('Un mismo jugador sustituye a dos salidas.');
  if(assigned.some(id=>!roster.includes(id)))throw Error('Hay un sustituto que ya no figura en el cuadro propuesto. Revisa las sustituciones.');
  if(wspOfficial.some(m=>['BAJA','DESCENSO'].includes(m.movimiento)&&roster.some(id=>wspKey(id)===wspKey(m.id))))throw Error('Todavía hay una baja o descenso en el cuadro. Elige su sustituto.');
- roster.forEach(id=>{let state=wspState(id),m=official.get(wspKey(id)),movement=state.movement||m?.movimiento||'';let status={si:'👍🏻',no:'❌','?':'❓'}[state.confirmation]||'❓';let mark={ASCENSO:'⏫',DESCENSO:'⏬',BAJA:'❌',OTRO:'⚠️'}[movement]||'';
+ const promo=wspPromotions(roster),rising=new Set([...promo.pairs.values()].map(wspKey));errors.push(...promo.warnings);
+ roster.forEach(id=>{const up=promo.pairs.get(id);if(up){lines.push(id+'❌⏫'+up+(wspState(up).confirmation==='si'?'👍🏻':''));return;}let state=wspState(id),m=official.get(wspKey(id)),movement=state.movement||m?.movimiento||'';let status={si:'👍🏻',no:'❌','?':'❓'}[state.confirmation]||'❓';let mark={ASCENSO:'⏫',DESCENSO:'⏬',BAJA:'❌',OTRO:'⚠️'}[movement]||'';
  const out=wspOfficial.find(x=>wspReplacements.get(x.id)===id&&['BAJA','DESCENSO'].includes(x.movimiento));
  lines.push((out?out.id+(out.movimiento==='BAJA'?'❌':'⏬')+'⏫':'')+id+status+(out?'':mark)+(movement&&(!wspSourceOK||!m||m.movimiento!==movement)?' (provisional)':''));
  });
  const moves=wspOfficial;
  if(moves.length){lines.push('','*MOVIMIENTOS OFICIALES DE CUADRO*');moves.forEach(m=>lines.push(`${m.id}: ${m.movimiento} · ${m.motivo}`));}
- const manual=roster.filter(id=>{let s=wspState(id),m=official.get(wspKey(id));return s.movement&&(!m||m.movimiento!==s.movement)});
+ const manual=roster.filter(id=>{let s=wspState(id),m=official.get(wspKey(id));return s.movement&&!promo.pairs.has(id)&&(!m||m.movimiento!==s.movement)});
  if(manual.length){lines.push('⚠️ *MOVIMIENTOS PROVISIONALES*');manual.forEach(id=>{let s=wspState(id);lines.push(id+': '+s.movement+(s.reason?' · '+s.reason:''))})}
  lines.push('-----------------------------------------------------------------------------','ACCESO A CUADRO⏫','*_Pistas satélite_* 📡 16 plazas. 4 pistas. 90’','💸 *9,75€* incluye bolas y montadito.',`*HORARIOS DISPONIBLES* ${day} *${dt}*`,'⚠️Marcar horario de preferencia al confirmar⚠️','⚠️Las asignaciones de whatsapp no son vinculantes, solo web⚠️');
- const sat=catalog().filter(p=>p[2]&&!roster.some(id=>wspKey(id)===wspKey(p[2]))&&wspState(p[2]).include).sort(wspSort);
+ const sat=catalog().filter(p=>p[2]&&!roster.some(id=>wspKey(id)===wspKey(p[2]))&&!rising.has(wspKey(p[2]))&&wspState(p[2]).include).sort(wspSort);
  const courtLabels={'1':'🛰️SATÉLITE PISTA 1️⃣ 19.30H','2':'🌒SATÉLITE PISTA 2️⃣ 19.30H','4':'🚀SATÉLITE PISTA 4️⃣ 21.30H','6':'🪨SATÉLITE PISTA 6️⃣ 22H'};
- const format=p=>{const s=wspState(p[2]);return p[2]+(s.confirmation==='si'?'👍🏻':s.confirmation==='no'?'❌':s.confirmation==='?'?'❓':'')+(s.up==='si'?'⏫':s.up==='pendiente'?' ⏫❓':'')};
+ const format=p=>{const s=wspState(p[2]);return p[2]+(s.confirmation==='si'?'👍🏻':s.confirmation==='no'?'❌':'')+(s.up==='si'?'⏫':s.up==='pendiente'?' ⏫❓':'')};
  if(wsp('wspSatFormat').value==='rank'){
  for(const court of ['1','2','4','6'])lines.push(courtLabels[court]);
  sat.forEach(p=>{const s=wspState(p[2]);lines.push(format(p)+(s.court?' · Pista '+s.court:''))});
