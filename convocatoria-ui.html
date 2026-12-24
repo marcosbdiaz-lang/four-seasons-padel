@@ -362,7 +362,9 @@ async function cv21LoadTreasury(){
  b.disabled=true;s.textContent='Comprobando jornada, fecha y columna de Tesorería…';
  rpc('CV21_PREVISUALIZAR_COSTE',[token],p=>{
    if(!p||!p.ok){b.disabled=false;s.textContent='No se pudo previsualizar la carga.';return;}
-   const detail=p.target+' · '+p.date+'\n'+p.treasury+' · columna '+p.column+'\nJugadores: '+p.players+' · fórmulas nuevas: '+p.toWrite+' · ya cargadas: '+p.already;
+   const kept=p.kept?.length?'\nSe respetan valores manuales: '+p.kept.join(', '):'';
+   if(!p.toWrite){b.disabled=false;s.textContent='✓ '+p.target+' ya está cargada en '+p.treasury+', columna '+p.column+': '+p.already+' de '+p.players+' jugadores. No hay nada que escribir.'+kept;return;}
+   const detail=p.target+' · '+p.date+'\n'+p.treasury+' · columna '+p.column+'\nJugadores: '+p.players+' · fórmulas nuevas: '+p.toWrite+' · ya cargadas: '+p.already+kept;
    if(!confirm('PREVISUALIZACIÓN\n\n'+detail+'\n\nSolo se modificará COSTE JORNADA. No se tocarán recargas ni pagos. ¿Confirmas?')){b.disabled=false;s.textContent='Carga cancelada. No se ha escrito nada.';return;}
    s.textContent='Escribiendo fórmulas y verificando…';
    rpc('CV21_CARGAR_COSTE',[token,{target:p.target,treasury:p.treasury,column:p.column,date:p.date,toWrite:p.toWrite,digest:p.digest}],r=>{
@@ -372,40 +374,34 @@ async function cv21LoadTreasury(){
 }
 $('cv21Load').onclick=cv21LoadTreasury;
 
-function cv22BuildReminder(){
- if(!live)throw Error('Conecta primero con la jornada abierta de Sheets.');
- const dt=wspDate(wsp('wspFecha').value||live.date),day=wspDay(dt);
- const courtInfo={
-  '1':{emoji:'🛰️',time:'19.30H'},
-  '2':{emoji:'📡',time:'19.30H'},
-  '4':{emoji:'🌕',time:'21.30H'},
-  '6':{emoji:'🚀',time:'22H'}
- };
- const selectedSat=catalog().filter(p=>{
-  if(!p[2])return false;
-  const s=wspState(p[2]);
-  return s.include&&s.confirmation!=='no'&&s.court&&courtInfo[String(s.court)];
- });
- const courts=[...new Set(selectedSat.map(p=>String(wspState(p[2]).court)))].sort((a,b)=>Number(a)-Number(b));
- const lines=['Recordatorio para este '+day+' '+dt];
- courts.forEach(court=>{
-  const info=courtInfo[court];
-  lines.push('✅SATÉLITE '+info.emoji+' PISTA '+wspEmoji(court)+' A LAS '+info.time+' ✅');
- });
+// V24: las pistas salen de lo guardado en Sheets, no de lo marcado en pantalla.
+function cv22BuildReminder(d){
+ const manual=wspDate(d.target===live?.target&&wsp('wspFecha').value||d.date),day=wspDay(manual);
+ const emojis={'1':'🛰️','2':'📡','4':'🌕','6':'🚀'};
+ const saved=d.satellites?d.satellites.filter(s=>s.players.length):[0,1,2,3,4].map(i=>({court:Number((String(d.headers?.[3*i]||'').match(/PISTA\s+(\d+)/i)||[])[1])||null,time:String(d.headers?.[3*i+1]||'').trim()})).filter(s=>s.court);
+ const courts=saved.filter(s=>s.court&&s.time).sort((a,b)=>a.court-b.court);
+ const lines=['Recordatorio para este '+day+' '+manual];
+ courts.forEach(s=>lines.push('✅SATÉLITE '+(emojis[s.court]||'🛰️')+' PISTA '+wspEmoji(s.court)+' A LAS '+s.time.replace(/[,:]/,'.').replace(/\.00(?=\s*H)/i,'')+' ✅'));
  lines.push(
   '📊 OBLIGATORIO APUNTAR LOS RESULTADOS, INFLUYEN EN LOS PUNTOS',
   '🎾Punto de oro en todos los 40-40',
   '💀 Tie Break en el 5-5 ⚠️⚠️OJO⚠️⚠️',
-  '⚔️ PARTIDO 4: SI DA TIEMPO SE REPETIRÁ EL QUE HAYA ESTADO MÁS IGUALADO, SI NO HAY ACUEDO, A SORTEO - (el partido 4 también cuenta para los puntos!!)',
+  '⚔️ PARTIDO 4: SI DA TIEMPO SE REPETIRÁ EL QUE HAYA ESTADO MÁS IGUALADO, SI NO HAY ACUERDO, A SORTEO - (el partido 4 también cuenta para los puntos!!)',
   '',
   'ENLACE PARA GUARDAR RESULTADOS IN SITU - USADLO POR FAVOR (OBLIGATORIO)',
   '',
   '⚠️ www.fourseasonspadel.es ⚠️ OBLIGATORIO SU USO Y CONSULTA',
   'WEB OFICIAL DE LA LIGA'
  );
- $('cv22Output').value=lines.join('\\n');
- $('cv22Status').textContent='Recordatorio generado desde la convocatoria configurada en '+live.target+'. '+courts.length+' pistas con jugadores convocados.';
+ $('cv22Output').value=lines.join('\n');
+ const missing=saved.length-courts.length;
+ $('cv22Status').textContent=(courts.length?'Recordatorio de '+d.target+' generado con '+courts.length+' pistas satélite guardadas en Sheets.':'⚠️ '+d.target+' no tiene pistas satélite guardadas en Sheets: el recordatorio sale sin ellas.')+(missing?' ⚠️ Hay '+missing+' satélite(s) con jugadores sin pista u hora.':'');
 }
-$('cv22Generate').onclick=()=>{try{cv22BuildReminder()}catch(e){$('cv22Status').textContent=e.message||String(e)}};
+$('cv22Generate').onclick=()=>{
+ const b=$('cv22Generate'),s=$('cv22Status');
+ if(!token||!live){s.textContent='Conecta primero con la jornada abierta de Sheets.';return;}
+ b.disabled=true;$('cv22Output').value='';s.textContent='Leyendo la jornada en Sheets…';
+ rpc('CV6_LEER',[token],d=>{b.disabled=false;cv22BuildReminder(d)},e=>{b.disabled=false;s.textContent='Error: '+(e.message||e)});
+};
 $('cv22Copy').onclick=()=>{const v=$('cv22Output').value;if(!v){$('cv22Status').textContent='Genera primero el recordatorio.';return;}navigator.clipboard?.writeText(v).then(()=>$('cv22Status').textContent='Recordatorio copiado.',()=>{$('cv22Output').select();document.execCommand('copy');$('cv22Status').textContent='Recordatorio copiado.';});};
 </script></html>
