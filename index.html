@@ -3633,6 +3633,8 @@ header.fs188-seasonal[data-fs188-season="PRIMAVERA"]{background-image:linear-gra
       </div>
     </div>
 
+    <section class="lastRoundV225" id="lastRoundV225" aria-label="Resumen de la última jornada" hidden></section>
+
     <div class="controlPanel historyPanel" id="historyPanel" hidden>
       <div>
         <label for="yearSel">AÑO</label>
@@ -5720,6 +5722,7 @@ function fs188ApplySeasonalBackground(displayed){
   if(header)header.dataset.fs188Season=activeSeason;
   calendarV210.update(activeData||(!viewingHistory&&displayed));
   if(banner)banner.dataset.fs188Season=displayedSeason;
+  window.FS_ULTIMA_JORNADA_V225?.update();
 }
 
 function render(data,readOnly){
@@ -15640,7 +15643,102 @@ function boot(){ensure();ids.forEach(([,grid])=>{const target=document.getElemen
  document.addEventListener('input',ev=>{if(ev.target.closest('#cuadroView,#satelitesView')){pendingUnsaved=true;schedule();}});
  const status=document.getElementById('status');if(status)new MutationObserver(()=>{if(/guardad|sincronizaci[oó]n|no hay cambios/i.test(status.textContent||'')){pendingUnsaved=false;schedule();}}).observe(status,{childList:true,subtree:true,characterData:true});
  refresh();}
+ window.FS_RESUMEN_V181={cuadro,satelites,hasSavedScores};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+</script>
+
+<!-- V225 · RESUMEN DE LA JORNADA RECIÉN FINALIZADA, bajo el banner. Solo lectura.
+     Aparece al abrirse la jornada siguiente y se retira al acabar el domingo (hora de Madrid). -->
+<style id="last-round-css-v225">
+.lastRoundV225{margin:0 0 12px;border:1px solid rgba(241,189,59,.42);border-radius:10px;background:#0d1316;overflow:hidden}
+.lastRoundV225[hidden]{display:none}
+.lastRoundV225 summary{display:flex;align-items:center;gap:8px;padding:12px 14px;cursor:pointer;list-style:none;color:#f2cd62;font-size:15px;font-weight:900;letter-spacing:.04em}
+.lastRoundV225 summary::-webkit-details-marker{display:none}
+.lastRoundV225 summary::after{content:"⌄";margin-left:auto}
+.lastRoundV225 details[open] summary::after{content:"⌃"}
+.lastRoundV225 summary:focus-visible{outline:2px solid #f2cd62;outline-offset:-3px}
+.lastRoundV225 summary small{color:#c8c3b3;font-size:12px;font-weight:700;letter-spacing:0;white-space:nowrap}
+.lastRoundBodyV225{padding:0 14px 14px}
+.lastRoundNoteV225{margin:0;color:#c8c3b3;font-size:12px;line-height:1.5}
+.lastRoundV225 .fs177-panel{margin:8px 0 0}
+</style>
+<script id="last-round-js-v225">
+(function(){
+'use strict';
+const box=document.getElementById('lastRoundV225'),resumen=window.FS_RESUMEN_V181;
+if(!box||!resumen)return;
+const DAY=86400000;
+let ready=null,loadingFor='',failedFor='',retries=0,timer=0;
+
+// Las fechas se comparan como días naturales (UTC a medianoche), sin horas.
+function parseDay(value){
+  const m=String(value||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})(?!\d)/);
+  return m?Date.UTC(m[3].length===2?2000+Number(m[3]):Number(m[3]),m[2]-1,Number(m[1])):NaN;
+}
+function today(){
+  return Date.parse(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
+}
+function sundayAfter(day){return day+(7-new Date(day).getUTCDay())*DAY;}
+function inWindow(day){const now=today();return day<now&&now<=sundayAfter(day);}
+
+function hide(){box.hidden=true;}
+function paint(data,day){
+  const parts=[['cuadro','CUADRO'],['satelites','SATÉLITES']]
+    .filter(([key])=>resumen.hasSavedScores(data,key==='cuadro'?'cuadro':'sat'));
+  if(!parts.length)return false;
+  const until=new Date(sundayAfter(day)).toLocaleDateString('es-ES',{timeZone:'UTC',day:'2-digit',month:'2-digit'});
+  box.innerHTML=`<details><summary><span>🏁 ASÍ QUEDÓ LA ${esc(ordinal(data.jornada))} JORNADA</span><small>${esc(data.fecha||'')}</small></summary><div class="lastRoundBodyV225"><p class="lastRoundNoteV225">⏳ Consulta rápida disponible hasta el domingo ${until} a las 23:59. Después podrás verla en el buscador de jornadas, con el botón «CONSULTAR OTRA JORNADA».</p>`+
+    parts.map(([key,label])=>`<div class="fs177-panel"><button type="button" class="fs177-pill" aria-expanded="false" aria-controls="lastRound-${key}-V225"><span>📊 RESUMEN ${label}</span><span aria-hidden="true">⌄</span></button><div class="fs177-body" id="lastRound-${key}-V225" hidden>${resumen[key](data)}</div></div>`).join('')+'</div></details>';
+  return true;
+}
+box.addEventListener('click',event=>{
+  const button=event.target.closest('.fs177-pill');if(!button)return;
+  const body=button.nextElementSibling;body.hidden=!body.hidden;
+  button.setAttribute('aria-expanded',String(!body.hidden));
+  button.lastElementChild.textContent=body.hidden?'⌄':'⌃';
+});
+
+async function load(active){
+  const activeDay=parseDay(active.fecha);
+  const list=await fetchHistoryListFromSupabaseV85();
+  const last=list.map(j=>({...j,day:parseDay(j.fecha)}))
+    .filter(j=>j.day<activeDay&&j.day<=today()&&j.hoja!==active.hoja)
+    .sort((a,b)=>b.day-a.day)[0];
+  if(!last||!inWindow(last.day))throw Error('La jornada finalizada aún no está en el histórico');
+  if(last.tipo==='fin_trimestre')return {day:last.day,data:null};
+  let data=null;
+  try{data=await fetchHistoryRoundFromSupabaseV85(last.hoja);}catch(_e){}
+  if(!data||!countRoundResultsV133(data))data=await fetchHistoryRoundFromSheetsV133(last.hoja);
+  return {day:last.day,data};
+}
+
+async function update(){
+  const active=activeData;
+  // Solo hay jornada nueva cuando la activa todavía está por jugar.
+  if(!active||viewingHistory||!(parseDay(active.fecha)>=today()))return hide();
+  const key=String(active.hoja||'');
+  if(ready&&ready.key===key){box.hidden=!ready.painted||!inWindow(ready.day);return;}
+  hide();
+  if(loadingFor===key||(failedFor===key&&(timer||retries>=5)))return;
+  if(failedFor!==key)retries=0;
+  loadingFor=key;
+  try{
+    const result=await load(active);
+    if(String(activeData&&activeData.hoja||'')!==key)return;
+    ready={key,day:result.day,painted:!!result.data&&paint(result.data,result.day)};
+  }catch(_e){
+    // Al crear la jornada, el histórico puede tardar un poco en sincronizarse.
+    failedFor=key;retries++;
+    if(retries<5){clearTimeout(timer);timer=setTimeout(()=>{timer=0;void update();},60000);}
+  }finally{if(loadingFor===key)loadingFor='';}
+  if(ready&&ready.key===key)void update();
+}
+window.FS_ULTIMA_JORNADA_V225={update};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void update();});
+// Retirarla también en las páginas que sigan abiertas al acabar el domingo.
+setInterval(()=>{if(!box.hidden&&!inWindow(ready.day))hide();},30000);
+void update();
 })();
 </script>
 
